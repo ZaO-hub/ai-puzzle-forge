@@ -53,6 +53,7 @@ class Recommender:
         exclude = exclude_ids or set()
         recent = set(player.get("recent_puzzle_ids") or [])
         tag_stats = player.get("tag_stats") or {}
+        player_rating = float(player.get("rating", 1200))
         now = utcnow()
         ranked: list[ScoredPuzzle] = []
 
@@ -86,7 +87,9 @@ class Recommender:
                 ScoredPuzzle(
                     puzzle=puzzle,
                     score=round(score, 4),
-                    reason=self._reason(fit, affinity, novelty, quality_signal, puzzle, target),
+                    reason=self._reason(
+                        fit, affinity, novelty, quality_signal, puzzle, player_rating, target
+                    ),
                 )
             )
 
@@ -131,9 +134,10 @@ class Recommender:
         novelty: float,
         quality: float,
         puzzle: dict[str, Any],
+        player_rating: float,
         target: float,
     ) -> str:
-        probability = expected_score(target, float(puzzle.get("rating") or 1200))
+        probability = expected_score(player_rating, float(puzzle.get("rating") or 1200))
         if fit > 0.8:
             return f"难度贴合你当前水平，预计成功率 {probability:.0%}"
         if affinity > 0.65:

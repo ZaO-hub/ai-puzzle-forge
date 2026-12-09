@@ -64,7 +64,10 @@ def main() -> int:
 
     from dulwich import porcelain
 
-    repo = porcelain.init(str(REPO_ROOT))
+    if (REPO_ROOT / ".git").exists():
+        repo = porcelain.open_repo(str(REPO_ROOT))
+    else:
+        repo = porcelain.init(str(REPO_ROOT))
     files = collect_files()
     if not files:
         print("no files to add", file=sys.stderr)
