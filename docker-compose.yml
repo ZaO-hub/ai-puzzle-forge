@@ -1,0 +1,57 @@
+name: ai-puzzle-forge
+
+services:
+  mongo:
+    image: mongo:7
+    restart: unless-stopped
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo-data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 15s
+
+  api:
+    build:
+      context: ./server
+    restart: unless-stopped
+    ports:
+      - "8077:8000"
+    environment:
+      PUZZLEFORGE_ENV: dev
+      PUZZLEFORGE_STORAGE: mongo
+      PUZZLEFORGE_MONGODB_URI: mongodb://mongo:27017
+      PUZZLEFORGE_MONGODB_DB: puzzleforge
+      PUZZLEFORGE_SEED_DEMO_KEY: "true"
+      PUZZLEFORGE_SEED_PUZZLES: "12"
+      PUZZLEFORGE_LLM_PROVIDER: ${PUZZLEFORGE_LLM_PROVIDER:-auto}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENAI_MODEL: ${OPENAI_MODEL:-gpt-4o}
+      PUZZLEFORGE_CORS_ORIGINS: "*"
+      PUZZLEFORGE_LOG_LEVEL: INFO
+    depends_on:
+      mongo:
+        condition: service_healthy
+    volumes:
+      - api-data:/app/data
+
+  mongo-express:
+    image: mongo-express:1.0.2
+    restart: unless-stopped
+    ports:
+      - "8081:8081"
+    environment:
+      ME_CONFIG_MONGODB_URL: mongodb://mongo:27017
+      ME_CONFIG_BASICAUTH: "false"
+      ME_CONFIG_SITE_BASEURL: /
+    depends_on:
+      mongo:
+        condition: service_healthy
+
+volumes:
+  mongo-data:
+  api-data:

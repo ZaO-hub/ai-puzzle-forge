@@ -1,0 +1,37 @@
+# ---- python ----
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# ---- local config & secrets ----
+.env
+.env.local
+data/
+!data/.gitkeep
+*.log
+
+# ---- unity ----
+unity/Library/
+unity/Temp/
+unity/Obj/
+unity/obj/
+unity/Build/
+unity/Builds/
+unity/Logs/
+unity/UserSettings/
+unity/MemoryCaptures/
+*.csproj
+*.sln
+*.user
+
+# ---- editors / os ----
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

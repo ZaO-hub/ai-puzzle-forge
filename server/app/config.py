@@ -1,0 +1,150 @@
+"""Application configuration.
+
+All settings come from environment variables (twelve-factor style). A ``.env``
+file is loaded from the repository root and from ``server/.env`` if present.
+"""
+
+from __future__ import annotations
+
+import os
+from dataclasses import dataclass, field
+from functools import lru_cache
+from pathlib import Path
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+SERVER_DIR = Path(__file__).resolve().parents[1]
+
+
+def _load_dotenv(path: Path) -> None:
+    """Minimal .env loader (no external dependency, real env always wins)."""
+    if not path.is_file():
+        return
+    for raw in path.read_text(encoding="utf-8").splitlines():
+        line = raw.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, value = line.split("=", 1)
+        key, value = key.strip(), value.strip().strip('"').strip("'")
+        if key:
+            os.environ.setdefault(key, value)
+
+
+for _candidate in (REPO_ROOT / ".env", SERVER_DIR / ".env"):
+    _load_dotenv(_candidate)
+
+
+def _str(name: str, default: str) -> str:
+    return os.environ.get(name, default).strip()
+
+
+def _int(name: str, default: int) -> int:
+    try:
+        return int(os.environ.get(name, str(default)))
+    except ValueError:
+        return default
+
+
+def _float(name: str, default: float) -> float:
+    try:
+        return float(os.environ.get(name, str(default)))
+    except ValueError:
+        return default
+
+
+def _bool(name: str, default: bool) -> bool:
+    raw = os.environ.get(name)
+    if raw is None:
+        return default
+    return raw.strip().lower() in {"1", "true", "yes", "on"}
+
+
+def _csv(name: str, default: str) -> list[str]:
+    return [item.strip() for item in os.environ.get(name, default).split(",") if item.strip()]
+
+
+@dataclass(frozen=True)
+class Settings:
+    app_name: str = "PuzzleForge API"
+    version: str = "1.0.0"
+    env: str = "dev"
+
+    host: str = "127.0.0.1"
+    port: int = 8077
+    log_level: str = "INFO"
+    cors_origins: list[str] = field(default_factory=lambda: ["*"])
+
+    # storage: "memory" (zero-dependency demo) or "mongo" (production)
+    storage: str = "memory"
+    mongodb_uri: str = "mongodb://localhost:27017"
+    mongodb_db: str = "puzzleforge"
+    mongodb_timeout_ms: int = 3000
+
+    # LLM: "auto" picks OpenAI when a key is present, otherwise the offline forge
+    llm_provider: str = "auto"
+    openai_api_key: str = ""
+    openai_base_url: str = "https://api.openai.com/v1"
+    openai_model: str = "gpt-4o"
+    openai_timeout_seconds: float = 45.0
+    llm_max_retries: int = 2
+    llm_input_usd_per_mtok: float = 2.5
+    llm_output_usd_per_mtok: float = 10.0
+
+    rate_limit_per_minute: int = 600
+    request_body_limit_kb: int = 256
+    seed_demo_key: bool = False
+    seed_puzzles: int = 0
+
+    data_dir: Path = REPO_ROOT / "data"
+
+    @property
+    def llm_enabled(self) -> bool:
+        provider = self.llm_provider.lower()
+        if provider == "local":
+            return False
+        if provider == "openai":
+            return bool(self.openai_api_key)
+        return bool(self.openai_api_key)
+
+    @property
+    def llm_mode(self) -> str:
+        return "openai" if self.llm_enabled else "local"
+
+    @classmethod
+    def from_env(cls) -> "Settings":
+        data_dir = Path(_str("PUZZLEFORGE_DATA_DIR", str(REPO_ROOT / "data")))
+        return cls(
+            app_name=_str("PUZZLEFORGE_APP_NAME", "PuzzleForge API"),
+            version=_str("PUZZLEFORGE_VERSION", "1.0.0"),
+            env=_str("PUZZLEFORGE_ENV", "dev"),
+            host=_str("PUZZLEFORGE_HOST", "127.0.0.1"),
+            port=_int("PUZZLEFORGE_PORT", 8077),
+            log_level=_str("PUZZLEFORGE_LOG_LEVEL", "INFO").upper(),
+            cors_origins=_csv("PUZZLEFORGE_CORS_ORIGINS", "*"),
+            storage=_str("PUZZLEFORGE_STORAGE", "memory").lower(),
+            mongodb_uri=_str("PUZZLEFORGE_MONGODB_URI", "mongodb://localhost:27017"),
+            mongodb_db=_str("PUZZLEFORGE_MONGODB_DB", "puzzleforge"),
+            mongodb_timeout_ms=_int("PUZZLEFORGE_MONGODB_TIMEOUT_MS", 3000),
+            llm_provider=_str("PUZZLEFORGE_LLM_PROVIDER", "auto").lower(),
+            openai_api_key=_str("OPENAI_API_KEY", ""),
+            openai_base_url=_str("OPENAI_BASE_URL", "https://api.openai.com/v1"),
+            openai_model=_str("OPENAI_MODEL", "gpt-4o"),
+            openai_timeout_seconds=_float("OPENAI_TIMEOUT_SECONDS", 45.0),
+            llm_max_retries=_int("PUZZLEFORGE_LLM_MAX_RETRIES", 2),
+            llm_input_usd_per_mtok=_float("PUZZLEFORGE_LLM_INPUT_USD_PER_MTOK", 2.5),
+            llm_output_usd_per_mtok=_float("PUZZLEFORGE_LLM_OUTPUT_USD_PER_MTOK", 10.0),
+            rate_limit_per_minute=_int("PUZZLEFORGE_RATE_LIMIT_PER_MINUTE", 600),
+            request_body_limit_kb=_int("PUZZLEFORGE_BODY_LIMIT_KB", 256),
+            seed_demo_key=_bool("PUZZLEFORGE_SEED_DEMO_KEY", False),
+            seed_puzzles=_int("PUZZLEFORGE_SEED_PUZZLES", 0),
+            data_dir=data_dir,
+        )
+
+
+@lru_cache(maxsize=1)
+def get_settings() -> Settings:
+    return Settings.from_env()
+
+
+def reset_settings_cache() -> None:
+    """Used by tests to rebuild settings after patching the environment."""
+    get_settings.cache_clear()
