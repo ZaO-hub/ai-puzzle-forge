@@ -41,7 +41,7 @@ Unity 客户端 ──HTTPS/X-API-Key──▶ FastAPI ──▶ 领域服务 �
 
 ```
 ai-puzzle-forge/
-├── server/                 # FastAPI 后端（20 接口 / 46 测试）
+├── server/                 # FastAPI 后端（20 接口 / 53 测试）
 │   ├── app/
 │   │   ├── main.py         # 应用工厂、中间件、异常处理
 │   │   ├── generator.py    # LLM 生成 + 离线锻造 + 质量闸门
@@ -128,7 +128,7 @@ echo "$SESSION" | python -m json.tool
 
 ```bash
 cd server
-python -m pytest -q          # 46 passed
+python -m pytest -q          # 53 passed
 ```
 
 覆盖：5 种题型 × 3 个难度段的生成与可解性、答案别名归一化、Elo 更新与校准、
@@ -166,8 +166,8 @@ python scripts/simulate_adaptive.py
 
 ## 状态与边界
 
-- ✅ 后端 20 个接口、46 个测试、离线生成器、Elo 算法、推荐、分析、Key 体系
-- ✅ Unity 客户端脚本（网络层 / 状态机 / HUD / 埋点 / 离线），**未在本机 Unity 编辑器编译**（环境无 Unity）
+- ✅ 后端 20 个接口、53 个测试、离线生成器、GPT-4 生成路径、Elo 算法、推荐、分析、Key 体系
+- ✅ Unity 工程（2022.3 LTS 可直接打开，场景与配置资产已生成，`PuzzleForge > Setup Demo Scene` 可一键重建）
 - 🔜 向量去重、异步备题队列、A/B 平台、多语言内容包
 - 非目标：账号与支付、美术资源生产、实时对战
 

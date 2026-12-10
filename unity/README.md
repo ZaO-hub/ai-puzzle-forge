@@ -23,25 +23,16 @@ Assets/Scripts/PuzzleForge/
 
 ## 接入步骤
 
-1. **拷贝脚本**：把 `Assets/Scripts/PuzzleForge` 整个目录拖进你的 Unity 工程（Unity 2021.3 LTS 及以上）。
-2. **创建配置**：`Assets > Create > PuzzleForge > Api Config`，填写：
-   - `Base Url`：本地 `http://127.0.0.1:8077`，线上填你的域名（必须 HTTPS）；
+1. **用 Unity 2022.3 LTS 打开本目录**（`unity/` 是完整工程，含 `Assets/Scenes/Main.unity` 与 `Assets/PuzzleForge/ApiConfig.asset`，已生成）。
+2. **填配置**：选中 `Assets/PuzzleForge/ApiConfig.asset`，在 Inspector 里填：
+   - `Base Url`：本地 `http://127.0.0.1:8077`，线上填你的 HTTPS 域名；
    - `Api Key`：用 `unity-client` 角色的 Key（只含 `puzzle:read / session:write / profile:read / telemetry:write`）；
    - `Player Id`：测试期可用固定字符串，正式环境用账号 ID。
-3. **搭建场景**（最简 6 个节点）：
-   ```
-   PuzzleForgeClient      (PuzzleForgeClient + ApiConfig)
-   TelemetryBuffer        (TelemetryBuffer，client 指向上一节点)
-   OfflineCache           (OfflineCache，client 同上)
-   GameSessionController  (GameSessionController，串起 client / telemetry / hud / offlineCache)
-   Canvas/PuzzleHUD       (PuzzleHUD，绑定 Text / InputField / Button)
-   ```
-4. **绑定按钮**（Inspector `OnClick`）：
-   - 提交 → `GameSessionController.SubmitAnswer`
-   - 提示 → `GameSessionController.RequestHint`
-   - 跳过 → `GameSessionController.SkipPuzzle`
-   - 下一题 → `GameSessionController.Continue`
-5. **运行**：`autoStart` 勾选后进入 Play 模式即自动连接、拉取玩家档案并开局。
+3. **打开场景**：`Assets/Scenes/Main.unity`，直接点 Play。
+4. **（可选）重新生成场景**：菜单 `PuzzleForge > Setup Demo Scene`，会按代码重建场景与 UI。
+
+> 场景是编辑器脚本 `Assets/Scripts/PuzzleForge/Editor/PuzzleForgeSceneSetup.cs` 生成的；
+> 想改布局，改这个脚本再点一次菜单即可，不用手动拖节点。
 
 ## 与服务端的约定
 
@@ -62,7 +53,9 @@ Assets/Scripts/PuzzleForge/
 
 ## 注意
 
-本目录代码在无 Unity 环境的机器上编写，已按 Unity 2021.3 / C# 9 语法自查，
-但**未在 Unity 编辑器中编译验证**。首次导入若有 API 差异（例如 `UnityWebRequest.result`
-需要 2020.2+），请以编辑器报错为准，或把 `PuzzleForgeClient.SendAsync` 的
-`request.result` 判断替换为 `!request.isNetworkError && !request.isHttpError`。
+- 目标版本 **Unity 2022.3 LTS**（已在 2022.3.6f1 上编译通过、生成场景）。若用更低版本，
+  请把 `PuzzleForgeClient.SendAsync` 里的 `request.result` 判断替换为
+  `!request.isNetworkError && !request.isHttpError`（2020.2 以下）。
+- `ApiConfig.apiKey` 故意留空：正式 Key 属于机密，不应提交进仓库；运行时在 Inspector 里填。
+- `Assets/PuzzleForge/ApiConfig.asset` 与 `Assets/Scenes/Main.unity` 是生成产物，可随时用菜单重建。
+- WebGL 下 `Task.Delay` 不可用，重试退避需换成协程（`docs/09` 有说明）。

@@ -1,0 +1,40 @@
+# Render.com Blueprint —— 一键部署 PuzzleForge API
+#
+# 使用方式：
+#   https://render.com → New → Blueprint → 连接本仓库 → 部署
+#
+# 依赖外部 MongoDB（本服务只跑 API，不带数据库）。推荐：
+#   https://www.mongodb.com/atlas 免费 M0 集群，建库 `puzzleforge`，
+#   把连接串填到下面的 PUZZLEFORGE_MONGODB_URI（部署后在 Dashboard 填，或部署时粘贴）。
+
+services:
+  - type: web
+    name: puzzleforge-api
+    runtime: docker
+    dockerfilePath: ./server/Dockerfile
+    plan: free
+    healthCheckPath: /v1/health
+    envVars:
+      - key: PUZZLEFORGE_ENV
+        value: prod
+      - key: PUZZLEFORGE_STORAGE
+        value: mongo
+      - key: PUZZLEFORGE_MONGODB_URI
+        sync: false
+        value: mongodb+srv://USER:PASSWORD@cluster.mongodb.net/puzzleforge
+      - key: PUZZLEFORGE_SEED_PUZZLES
+        value: "12"
+      - key: PUZZLEFORGE_SEED_DEMO_KEY
+        value: "false"
+      - key: PUZZLEFORGE_CORS_ORIGINS
+        value: "*"
+      - key: PUZZLEFORGE_RATE_LIMIT_PER_MINUTE
+        value: "600"
+      # GPT-4：把下面两个变量换成你的真实值（在 Render Dashboard 覆盖）
+      - key: OPENAI_API_KEY
+        sync: false
+        value: sk-...
+      - key: OPENAI_MODEL
+        value: gpt-4o
+      - key: OPENAI_TIMEOUT_SECONDS
+        value: "45"
