@@ -5,7 +5,7 @@
 用 GPT-4 把谜题设计变成可实时生成的服务，用 Elo 双评分把难度从「策划手感」变成可测量、
 可自校准的数值，再用 MongoDB 把每一局对局变成下一批谜题的训练信号。
 
-![CI](https://github.com/your-org/ai-puzzle-forge/actions/workflows/ci.yml/badge.svg)
+![CI](https://github.com/ZaO-hub/ai-puzzle-forge/actions/workflows/ci.yml/badge.svg)
 ![Python](https://img.shields.io/badge/python-3.11%2B-blue)
 ![FastAPI](https://img.shields.io/badge/FastAPI-0.115%2B-009688)
 ![Unity](https://img.shields.io/badge/Unity-2021.3%20LTS-black)

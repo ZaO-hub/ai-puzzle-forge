@@ -111,7 +111,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         redoc_url="/redoc",
         openapi_url="/openapi.json",
         lifespan=lifespan,
-        contact={"name": "PuzzleForge", "url": "https://github.com/"},
+        contact={"name": "PuzzleForge", "url": "https://github.com/ZaO-hub/ai-puzzle-forge"},
         license_info={"name": "MIT"},
     )
     app.state.container = container
