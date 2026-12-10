@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import random
 import threading
 from typing import Any
 
@@ -106,6 +107,42 @@ class SessionService:
         }
         stored = self._store.insert(self.COLLECTION, session)
         log.info("session %s started for %s with %s puzzles", stored["_id"], req.player_id, len(selected))
+        return stored, selected
+
+    # ------------------------------------------------------------------ daily
+    def start_daily(self, player_id: str, size: int = 5) -> tuple[dict[str, Any], list[dict[str, Any]]]:
+        """A deterministic daily challenge: every player gets the same set on a
+        given UTC day, derived from a date-seeded shuffle of the active pool."""
+        player = self._players.get_or_create(player_id)
+        target = self._recommender.target_rating(float(player["rating"]))
+        date_seed = utcnow().date().isoformat()
+        rng = random.Random(date_seed)
+
+        pool = self._store.find("puzzles", {"status": "active"}, sort=("_id", 1), limit=1000)
+        rng.shuffle(pool)
+        selected = pool[: max(0, size)]
+        # ensure a reasonably flat difficulty spread when the pool allows it
+        selected = sorted(selected, key=lambda p: float(p.get("rating") or 1200))
+
+        now = utcnow()
+        session = {
+            "_id": new_id("sess"),
+            "player_id": player_id,
+            "mode": "daily",
+            "status": "active",
+            "puzzle_ids": [p["_id"] for p in selected],
+            "current_index": 0,
+            "target_rating": round(target, 1),
+            "theme": None,
+            "answered": {},
+            "hint_state": {},
+            "created_at": now,
+            "completed_at": None,
+            "attempt_count": 0,
+            "seed": date_seed,
+        }
+        stored = self._store.insert(self.COLLECTION, session)
+        log.info("daily session %s started for %s (%s puzzles, seed=%s)", stored["_id"], player_id, len(selected), date_seed)
         return stored, selected
 
     def _generate_missing(

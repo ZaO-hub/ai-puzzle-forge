@@ -48,18 +48,19 @@ curl -s -H "X-API-Key: $KEY" http://127.0.0.1:8077/v1/meta
 | 6 | POST | `/v1/puzzles/{id}/reveal` | `puzzle:admin` | 查看答案与解析（审计） |
 | 7 | POST | `/v1/puzzles/{id}/rate` | `session:write` | 质量评分 1-5 |
 | 8 | POST | `/v1/sessions` | `session:write` | 开局，返回个性化关卡组 |
-| 9 | GET | `/v1/sessions/{id}` | `session:write` | 恢复对局 |
-| 10 | POST | `/v1/sessions/{id}/attempts` | `session:write` | 提交答案 |
-| 11 | POST | `/v1/sessions/{id}/hints` | `session:write` | 解锁下一级提示 |
-| 12 | GET | `/v1/players/{id}/profile` | `profile:read` | 玩家评分/段位/偏好 |
-| 13 | GET | `/v1/players/{id}/recommendations` | `profile:read` | 可解释推荐 |
-| 14 | POST | `/v1/events` | `telemetry:write` | 批量埋点 |
-| 15 | GET | `/v1/analytics/overview` | `analytics:read` | 概览看板 |
-| 16 | GET | `/v1/analytics/puzzles/{id}` | `analytics:read` | 单题预期 vs 实际 |
-| 17 | GET | `/v1/analytics/calibration` | `analytics:read` | 难度漂移榜 |
-| 18 | POST | `/v1/admin/keys` | `admin` | 签发 Key |
-| 19 | GET | `/v1/admin/keys` | `admin` | Key 列表（无密钥） |
-| 20 | DELETE | `/v1/admin/keys/{id}` | `admin` | 吊销 Key |
+| 9 | GET | `/v1/sessions/daily` | `session:write` | 每日挑战（当日全服同题，确定性地从题池选取） |
+| 10 | GET | `/v1/sessions/{id}` | `session:write` | 恢复对局 |
+| 11 | POST | `/v1/sessions/{id}/attempts` | `session:write` | 提交答案 |
+| 12 | POST | `/v1/sessions/{id}/hints` | `session:write` | 解锁下一级提示 |
+| 13 | GET | `/v1/players/{id}/profile` | `profile:read` | 玩家评分/段位/偏好 |
+| 14 | GET | `/v1/players/{id}/recommendations` | `profile:read` | 可解释推荐 |
+| 15 | POST | `/v1/events` | `telemetry:write` | 批量埋点 |
+| 16 | GET | `/v1/analytics/overview` | `analytics:read` | 概览看板 |
+| 17 | GET | `/v1/analytics/puzzles/{id}` | `analytics:read` | 单题预期 vs 实际 |
+| 18 | GET | `/v1/analytics/calibration` | `analytics:read` | 难度漂移榜 |
+| 19 | POST | `/v1/admin/keys` | `admin` | 签发 Key |
+| 20 | GET | `/v1/admin/keys` | `admin` | Key 列表（无密钥） |
+| 21 | DELETE | `/v1/admin/keys/{id}` | `admin` | 吊销 Key |
 
 ## 3. 错误格式
 

@@ -9,11 +9,12 @@ using UnityEngine;
 namespace PuzzleForge.Runtime
 {
     /// <summary>
-    /// Gameplay state machine: bootstrap -> session -> puzzle loop -> summary.
+    /// Gameplay state machine: one active session -> puzzle loop -> completion
+    /// event. The server owns content, answers, ratings and hint accounting;
+    /// this controller only renders state, measures time and reports results.
     ///
-    /// The server owns content, answers, ratings and hint accounting; this
-    /// controller only renders state and measures time. Every transition also
-    /// emits a telemetry event so the analytics dashboard sees the same funnel.
+    /// Screen flow is owned by <see cref="GameManager"/>; this component is
+    /// driven by it via <see cref="StartSessionAsync"/> / <see cref="StartDailyAsync"/>.
     /// </summary>
     public class GameSessionController : MonoBehaviour
     {
@@ -24,31 +25,28 @@ namespace PuzzleForge.Runtime
         [SerializeField] private OfflineCache offlineCache;
 
         [Header("Debug")]
-        [SerializeField] private bool autoStart = true;
         [SerializeField] private string themeOverride = "";
 
         public SessionDto Session { get; private set; }
         public PuzzleDto CurrentPuzzle { get; private set; }
         public PlayerProfileDto Profile { get; private set; }
         public int HintsUsed { get; private set; }
+        public bool IsPlaying { get; private set; }
+
+        public event Action<SessionSummary> SessionCompleted;
 
         private readonly CancellationTokenSource _lifetime = new CancellationTokenSource();
         private AttemptResultDto _lastResult;
         private float _shownAt;
         private bool _busy;
         private bool _hintSuggested;
+        private int _solvedCount;
+        private float _totalScore;
+        private float _startRating = 1200f;
 
         private string PlayerId => client != null && client.Config != null
             ? client.Config.playerId
             : "player-local";
-
-        private void Start()
-        {
-            if (autoStart)
-            {
-                _ = BootstrapAsync();
-            }
-        }
 
         private void OnDestroy()
         {
@@ -58,7 +56,7 @@ namespace PuzzleForge.Runtime
 
         private void Update()
         {
-            if (CurrentPuzzle == null || _busy)
+            if (!IsPlaying || CurrentPuzzle == null || _busy)
             {
                 return;
             }
@@ -73,36 +71,26 @@ namespace PuzzleForge.Runtime
             }
         }
 
-        // ------------------------------------------------------------- bootstrap
-        public async Task BootstrapAsync()
+        // ------------------------------------------------------------- profile
+        public void SetProfile(PlayerProfileDto profile)
         {
+            Profile = profile;
+            _startRating = profile != null ? profile.rating : 1200f;
+            hud.RenderProfile(profile);
+        }
+
+        // -------------------------------------------------------------- session
+        public async Task StartSessionAsync(string theme = null)
+        {
+            var effectiveTheme = !string.IsNullOrEmpty(theme)
+                ? theme
+                : (!string.IsNullOrEmpty(themeOverride) ? themeOverride : client.Config.defaultTheme);
+            hud.SetBusy(true, "正在为你生成谜题…");
             try
             {
-                hud.SetBusy(true, "连接谜境工坊…");
-                var health = await client.Health(_lifetime.Token);
-                if (health.status != "ok")
-                {
-                    hud.ShowError("服务暂时不可用，已切换到离线模式。");
-                }
-                telemetry.Configure(PlayerId);
-                Profile = await client.GetProfile(PlayerId, _lifetime.Token);
-                hud.RenderProfile(Profile);
-                await StartSessionAsync();
-            }
-            catch (OperationCanceledException)
-            {
-                // scene unloaded
-            }
-            catch (PuzzleForgeException exception)
-            {
-                HandleError(exception);
-                var cached = offlineCache != null ? offlineCache.LoadSession() : null;
-                if (cached != null && cached.puzzles != null && cached.puzzles.Length > 0)
-                {
-                    Session = cached;
-                    hud.ShowInfo("当前为离线缓存关卡，成绩将在联网后同步。");
-                    ShowPuzzle(cached.puzzles[0]);
-                }
+                var session = await client.StartSession(
+                    PlayerId, effectiveTheme, client.Config.sessionSize, "story", _lifetime.Token);
+                BeginSession(session);
             }
             finally
             {
@@ -110,44 +98,49 @@ namespace PuzzleForge.Runtime
             }
         }
 
-        // --------------------------------------------------------------- session
-        public async Task StartSessionAsync(string theme = null)
+        public async Task StartDailyAsync(int size = 5)
         {
-            var effectiveTheme = !string.IsNullOrEmpty(theme)
-                ? theme
-                : (!string.IsNullOrEmpty(themeOverride) ? themeOverride : client.Config.defaultTheme);
+            hud.SetBusy(true, "正在生成今日挑战…");
             try
             {
-                hud.SetBusy(true, "正在为你生成谜题…");
-                Session = await client.StartSession(
-                    PlayerId, effectiveTheme, client.Config.sessionSize, "story", _lifetime.Token);
-                telemetry.Track("session_started", Session.id, null,
-                    $"{{\"mode\":\"{TelemetryBuffer.JsonEscape(Session.mode)}\"," +
-                    $"\"size\":{Session.puzzle_ids.Length}}}");
-                if (offlineCache != null)
-                {
-                    offlineCache.SaveSession(Session);
-                }
-                if (Session.puzzles != null && Session.puzzles.Length > 0)
-                {
-                    ShowPuzzle(Session.puzzles[0]);
-                }
-                else
-                {
-                    hud.ShowError("这一批谜题生成失败，请重试。");
-                }
-            }
-            catch (OperationCanceledException)
-            {
-            }
-            catch (PuzzleForgeException exception)
-            {
-                HandleError(exception);
+                var session = await client.GetDaily(PlayerId, size, _lifetime.Token);
+                BeginSession(session);
             }
             finally
             {
                 hud.SetBusy(false);
             }
+        }
+
+        public void BeginSession(SessionDto session)
+        {
+            Session = session;
+            _solvedCount = 0;
+            _totalScore = 0f;
+            IsPlaying = true;
+            telemetry.Track("session_started", Session != null ? Session.id : null, null,
+                Session != null
+                    ? $"{{\"mode\":\"{TelemetryBuffer.JsonEscape(Session.mode)}\",\"size\":{Session.puzzle_ids.Length}}}"
+                    : "{}");
+            if (offlineCache != null)
+            {
+                offlineCache.SaveSession(Session);
+            }
+            if (Session != null && Session.puzzles != null && Session.puzzles.Length > 0)
+            {
+                ShowPuzzle(Session.puzzles[0]);
+            }
+            else
+            {
+                hud.ShowError("这一批谜题生成失败，请重试。");
+            }
+        }
+
+        public void EndSession()
+        {
+            IsPlaying = false;
+            _busy = false;
+            hud.SetBusy(false);
         }
 
         private void ShowPuzzle(PuzzleDto puzzle)
@@ -231,6 +224,8 @@ namespace PuzzleForge.Runtime
 
                 if (result.correct)
                 {
+                    _solvedCount += 1;
+                    _totalScore += result.score;
                     Profile = await client.GetProfile(PlayerId, _lifetime.Token);
                     hud.RenderProfile(Profile);
                     if (offlineCache != null)
@@ -241,9 +236,24 @@ namespace PuzzleForge.Runtime
 
                 if (result.session_complete)
                 {
+                    var ratingVal = Profile != null ? Profile.rating : 0f;
+                    var streakVal = Profile != null ? Profile.streak : 0;
                     telemetry.Track("session_completed", Session.id, null,
-                        $"{{\"rating\":{Profile.rating:F1},\"streak\":{Profile.streak}}}");
-                    hud.ShowSessionComplete(Profile);
+                        $"{{\"rating\":{ratingVal:F1},\"streak\":{streakVal}}}");
+                    var summary = new SessionSummary
+                    {
+                        solved = _solvedCount,
+                        total = Session.puzzle_ids != null ? Session.puzzle_ids.Length : 0,
+                        total_score = _totalScore,
+                        start_rating = _startRating,
+                        end_rating = Profile != null ? Profile.rating : _startRating,
+                        streak = Profile != null ? Profile.streak : 0
+                    };
+                    var handler = SessionCompleted;
+                    if (handler != null)
+                    {
+                        handler(summary);
+                    }
                 }
             }
             catch (PuzzleForgeException exception) when (exception.StatusCode == 409)
@@ -280,10 +290,6 @@ namespace PuzzleForge.Runtime
             {
                 ShowPuzzle(_lastResult.next_puzzle);
             }
-            else if (_lastResult.session_complete)
-            {
-                _ = StartSessionAsync();
-            }
         }
 
         public void SkipPuzzle()
@@ -298,10 +304,6 @@ namespace PuzzleForge.Runtime
             if (next != null)
             {
                 ShowPuzzle(next);
-            }
-            else
-            {
-                _ = StartSessionAsync();
             }
         }
 

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Query
 
 from ..container import Container
 from ..deps import get_container, require
@@ -18,6 +18,17 @@ from ..security import Principal
 from ..serializers import to_session
 
 router = APIRouter(prefix="/v1/sessions", tags=["sessions"])
+
+
+@router.get("/daily", response_model=SessionPublic, summary="Deterministic daily challenge")
+def daily(
+    player_id: str = Query(..., min_length=1, max_length=64),
+    size: int = Query(default=5, ge=1, le=10),
+    container: Container = Depends(get_container),
+    _: Principal = Depends(require("session:write")),
+) -> SessionPublic:
+    session, puzzles = container.sessions.start_daily(player_id, size)
+    return to_session(session, puzzles)
 
 
 @router.post("", response_model=SessionPublic, summary="Start a personalised level set")

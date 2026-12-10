@@ -1,5 +1,4 @@
 #if UNITY_EDITOR
-using System;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -15,9 +14,8 @@ using PuzzleForge.UI;
 namespace PuzzleForge.Editor
 {
     /// <summary>
-    /// Builds a complete, runnable demo scene and an <see cref="ApiConfig"/> asset.
-    /// This is intentionally a deterministic generator instead of a hand-authored
-    /// .unity file, so the scene always matches the code.
+    /// Builds the complete game: managers, a menu screen, a gameplay HUD and a
+    /// summary screen, all wired to <see cref="GameManager"/>.
     ///
     /// * Menu:  PuzzleForge > Setup Demo Scene
     /// * CLI:    Unity.exe -batchmode -nographics -quit
@@ -30,9 +28,11 @@ namespace PuzzleForge.Editor
 
         private static readonly Color Bg = new Color(0.07f, 0.09f, 0.13f, 1f);
         private static readonly Color PanelBg = new Color(0f, 0f, 0f, 0.85f);
-        private static readonly Color ButtonBg = new Color(0.16f, 0.35f, 0.55f, 1f);
-        private static readonly Color HintBg = new Color(0.22f, 0.42f, 0.28f, 1f);
+        private static readonly Color PrimaryBtn = new Color(0.16f, 0.35f, 0.55f, 1f);
+        private static readonly Color HintBtn = new Color(0.22f, 0.42f, 0.28f, 1f);
+        private static readonly Color WarmBtn = new Color(0.55f, 0.4f, 0.2f, 1f);
         private static readonly Color Paper = new Color(0.96f, 0.94f, 0.86f, 1f);
+        private static readonly Color Gold = new Color(1f, 0.8f, 0.35f);
 
         [MenuItem("PuzzleForge/Setup Demo Scene")]
         public static void BuildDemoScene()
@@ -53,23 +53,39 @@ namespace PuzzleForge.Editor
             var offlineCache = new GameObject("OfflineCache").AddComponent<OfflineCache>();
             var controller = new GameObject("GameSessionController").AddComponent<GameSessionController>();
 
-            var hud = BuildUi(controller);
-
             SetRef(telemetry, "client", client);
             SetRef(offlineCache, "client", client);
             SetRef(controller, "client", client);
             SetRef(controller, "telemetry", telemetry);
             SetRef(controller, "offlineCache", offlineCache);
+
+            var gameManager = new GameObject("GameManager").AddComponent<GameManager>();
+            var canvas = BuildCanvas();
+
+            var menuRoot = BuildMenu(canvas.transform, gameManager, out var menu);
+            var gameplayRoot = BuildGameplay(canvas.transform, controller, out var hud);
+            var summaryRoot = BuildSummary(canvas.transform, gameManager, out var summary);
+
             SetRef(controller, "hud", hud);
-            SetBool(controller, "autoStart", true);
+            SetRef(gameManager, "client", client);
+            SetRef(gameManager, "sessionController", controller);
+            SetRef(gameManager, "menu", menu);
+            SetRef(gameManager, "summary", summary);
+            SetRef(gameManager, "menuRoot", menuRoot.gameObject);
+            SetRef(gameManager, "gameplayRoot", gameplayRoot.gameObject);
+            SetRef(gameManager, "summaryRoot", summaryRoot.gameObject);
+
+            menuRoot.gameObject.SetActive(true);
+            gameplayRoot.gameObject.SetActive(false);
+            summaryRoot.gameObject.SetActive(false);
 
             EnsureFolder("Assets/Scenes");
             EditorSceneManager.SaveScene(scene, ScenePath);
             EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
             AssetDatabase.SaveAssets();
 
-            Debug.Log("[PuzzleForge] demo scene saved to " + ScenePath + " — fill ApiConfig.apiKey then press Play.");
-            Selection.activeGameObject = controller.gameObject;
+            Debug.Log("[PuzzleForge] game scene saved to " + ScenePath + " — fill ApiConfig.apiKey then press Play.");
+            Selection.activeGameObject = gameManager.gameObject;
         }
 
         // ---------------------------------------------------------------- config
@@ -99,62 +115,130 @@ namespace PuzzleForge.Editor
             AssetDatabase.CreateFolder(parent, leaf);
         }
 
-        // -------------------------------------------------------------------- UI
-        private static PuzzleHUD BuildUi(GameSessionController controller)
+        // ------------------------------------------------------------------ root
+        private static Canvas BuildCanvas()
         {
-            var canvasGo = new GameObject("Canvas", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
-            var canvas = canvasGo.GetComponent<Canvas>();
+            var go = new GameObject("Canvas", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
+            var canvas = go.GetComponent<Canvas>();
             canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-            var scaler = canvasGo.GetComponent<CanvasScaler>();
+            var scaler = go.GetComponent<CanvasScaler>();
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
             scaler.referenceResolution = new Vector2(1920f, 1080f);
             scaler.matchWidthOrHeight = 0.5f;
-
-            if (UnityEngine.Object.FindObjectOfType<EventSystem>() == null)
+            if (Object.FindObjectOfType<EventSystem>() == null)
             {
                 new GameObject("EventSystem", typeof(EventSystem), typeof(StandaloneInputModule));
             }
+            return canvas;
+        }
 
-            var root = canvasGo.transform;
-            var bg = Panel("Background", root, Bg);
-            bg.raycastTarget = false;
+        private static Image BuildMenu(Transform parent, GameManager gameManager, out MainMenuScreen screen)
+        {
+            var root = Panel("MenuPanel", parent, Bg);
+            root.raycastTarget = false;
 
-            var title = Text("Title", root, 44, TextAnchor.MiddleCenter, Paper);
-            Place(title.rectTransform, Mid, new Vector2(0f, 420f), new Vector2(1000f, 70f));
+            var title = Text("Title", root.transform, 72, TextAnchor.MiddleCenter, Paper);
+            Place(title.rectTransform, Mid, new Vector2(0f, 300f), new Vector2(1000f, 90f));
+            title.text = "谜境工坊";
 
-            var meta = Text("Meta", root, 24, TextAnchor.MiddleCenter, new Color(0.75f, 0.8f, 0.85f));
-            Place(meta.rectTransform, Mid, new Vector2(0f, 375f), new Vector2(900f, 40f));
+            var subtitle = Text("Subtitle", root.transform, 26, TextAnchor.MiddleCenter, new Color(0.7f, 0.76f, 0.82f));
+            Place(subtitle.rectTransform, Mid, new Vector2(0f, 240f), new Vector2(800f, 40f));
+            subtitle.text = "AI 生成 · 难度自适应 · 每日挑战";
 
-            var narrative = Text("Narrative", root, 26, TextAnchor.UpperCenter, Paper);
-            Place(narrative.rectTransform, Mid, new Vector2(0f, 300f), new Vector2(1240f, 180f));
+            var rating = Text("Rating", root.transform, 30, TextAnchor.MiddleCenter, Color.white);
+            Place(rating.rectTransform, Mid, new Vector2(0f, 140f), new Vector2(600f, 44f));
+            rating.text = "评分 —";
 
-            var clues = Text("Clues", root, 28, TextAnchor.MiddleLeft, Paper);
-            Place(clues.rectTransform, Mid, new Vector2(0f, 60f), new Vector2(1240f, 320f));
+            var rank = Text("Rank", root.transform, 60, TextAnchor.MiddleCenter, Gold);
+            Place(rank.rectTransform, Mid, new Vector2(0f, 78f), new Vector2(400f, 70f));
+            rank.text = "—";
 
-            var hint = Text("Hint", root, 24, TextAnchor.MiddleLeft, new Color(0.55f, 0.85f, 0.62f));
+            var streak = Text("Streak", root.transform, 24, TextAnchor.MiddleCenter, Color.white);
+            Place(streak.rectTransform, Mid, new Vector2(0f, 20f), new Vector2(600f, 40f));
+            streak.text = "连胜 — · 已解 — 题";
+
+            var theme = Text("Theme", root.transform, 28, TextAnchor.MiddleCenter, Paper);
+            Place(theme.rectTransform, Mid, new Vector2(0f, -80f), new Vector2(500f, 50f));
+            theme.text = "主题：古墓探险";
+
+            var themeBtn = Button("ThemeButton", root.transform, "切换主题", new Vector2(300f, 60f), new Vector2(0f, -160f), new Color(0.3f, 0.32f, 0.4f));
+            var play = Button("PlayButton", root.transform, "开始游戏", new Vector2(380f, 80f), new Vector2(0f, -270f), PrimaryBtn);
+            var daily = Button("DailyButton", root.transform, "每日挑战", new Vector2(380f, 80f), new Vector2(0f, -370f), HintBtn);
+            var quit = Button("QuitButton", root.transform, "退出", new Vector2(200f, 56f), new Vector2(0f, -470f), new Color(0.35f, 0.2f, 0.2f));
+
+            var error = Text("Error", root.transform, 24, TextAnchor.MiddleCenter, new Color(1f, 0.55f, 0.5f));
+            Place(error.rectTransform, Mid, new Vector2(0f, -560f), new Vector2(1100f, 44f));
+            error.text = "";
+
+            var busy = Panel("BusyOverlay", root.transform, new Color(0f, 0f, 0f, 0.6f));
+            var busyText = Text("BusyText", busy.transform, 30, TextAnchor.MiddleCenter, Paper);
+            Place(busyText.rectTransform, Mid, new Vector2(0f, 0f), new Vector2(600f, 50f));
+            busyText.text = "加载中…";
+            busy.gameObject.SetActive(false);
+
+            screen = root.gameObject.AddComponent<MainMenuScreen>();
+            var so = new SerializedObject(screen);
+            so.FindProperty("ratingText").objectReferenceValue = rating;
+            so.FindProperty("rankText").objectReferenceValue = rank;
+            so.FindProperty("streakText").objectReferenceValue = streak;
+            so.FindProperty("themeText").objectReferenceValue = theme;
+            so.FindProperty("themeButton").objectReferenceValue = themeBtn;
+            so.FindProperty("playButton").objectReferenceValue = play;
+            so.FindProperty("dailyButton").objectReferenceValue = daily;
+            so.FindProperty("quitButton").objectReferenceValue = quit;
+            so.FindProperty("busyOverlay").objectReferenceValue = busy.gameObject;
+            so.FindProperty("busyText").objectReferenceValue = busyText;
+            so.FindProperty("errorText").objectReferenceValue = error;
+            so.ApplyModifiedPropertiesWithoutUndo();
+
+            themeBtn.onClick.AddListener(screen.CycleTheme);
+            play.onClick.AddListener(gameManager.PlayStory);
+            daily.onClick.AddListener(gameManager.PlayDaily);
+            quit.onClick.AddListener(gameManager.Quit);
+            return root;
+        }
+
+        private static Image BuildGameplay(Transform parent, GameSessionController controller, out PuzzleHUD hud)
+        {
+            var root = Panel("GameplayPanel", parent, Bg);
+            root.raycastTarget = false;
+
+            var title = Text("Title", root.transform, 40, TextAnchor.MiddleCenter, Paper);
+            Place(title.rectTransform, Mid, new Vector2(0f, 430f), new Vector2(1000f, 64f));
+
+            var meta = Text("Meta", root.transform, 24, TextAnchor.MiddleCenter, new Color(0.75f, 0.8f, 0.85f));
+            Place(meta.rectTransform, Mid, new Vector2(0f, 388f), new Vector2(900f, 40f));
+
+            var narrative = Text("Narrative", root.transform, 26, TextAnchor.UpperCenter, Paper);
+            Place(narrative.rectTransform, Mid, new Vector2(0f, 310f), new Vector2(1240f, 170f));
+
+            var clues = Text("Clues", root.transform, 28, TextAnchor.MiddleLeft, Paper);
+            Place(clues.rectTransform, Mid, new Vector2(0f, 70f), new Vector2(1240f, 310f));
+
+            var hint = Text("Hint", root.transform, 24, TextAnchor.MiddleLeft, new Color(0.55f, 0.85f, 0.62f));
             Place(hint.rectTransform, Mid, new Vector2(-360f, -180f), new Vector2(760f, 130f));
 
-            var status = Text("Status", root, 22, TextAnchor.MiddleCenter, Color.white);
-            Place(status.rectTransform, Mid, new Vector2(0f, 490f), new Vector2(1000f, 40f));
+            var status = Text("Status", root.transform, 22, TextAnchor.MiddleCenter, Color.white);
+            Place(status.rectTransform, Mid, new Vector2(0f, 495f), new Vector2(1000f, 40f));
 
-            var profile = Text("Profile", root, 22, TextAnchor.MiddleLeft, Color.white);
+            var profile = Text("Profile", root.transform, 22, TextAnchor.MiddleLeft, Color.white);
             Place(profile.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(40f, -60f), new Vector2(620f, 40f));
 
-            var rank = Text("Rank", root, 30, TextAnchor.MiddleLeft, new Color(1f, 0.8f, 0.35f));
+            var rank = Text("Rank", root.transform, 30, TextAnchor.MiddleLeft, Gold);
             Place(rank.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(40f, -110f), new Vector2(300f, 50f));
 
-            var progress = Text("Progress", root, 24, TextAnchor.MiddleRight, Color.white);
+            var progress = Text("Progress", root.transform, 24, TextAnchor.MiddleRight, Color.white);
             Place(progress.rectTransform, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-40f, -60f), new Vector2(340f, 40f));
 
-            var timer = Text("Timer", root, 32, TextAnchor.MiddleRight, Color.white);
+            var timer = Text("Timer", root.transform, 32, TextAnchor.MiddleRight, Color.white);
             Place(timer.rectTransform, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-40f, -115f), new Vector2(240f, 50f));
 
-            var answer = Input("AnswerInput", root, new Vector2(0f, -320f), new Vector2(720f, 72f));
+            var answer = Input("AnswerInput", root.transform, new Vector2(0f, -320f), new Vector2(720f, 72f));
 
-            var submit = Button("SubmitButton", root, "提交答案", new Vector2(220f, 72f), new Vector2(430f, -320f), ButtonBg);
-            var hintBtn = Button("HintButton", root, "提示", new Vector2(180f, 60f), new Vector2(-290f, -420f), HintBg);
-            var skipBtn = Button("SkipButton", root, "跳过", new Vector2(180f, 60f), new Vector2(-70f, -420f), new Color(0.4f, 0.3f, 0.2f));
-            var continueBtn = Button("ContinueButton", root, "下一题", new Vector2(230f, 72f), new Vector2(430f, -420f), new Color(0.55f, 0.4f, 0.2f));
+            var submit = Button("SubmitButton", root.transform, "提交答案", new Vector2(220f, 72f), new Vector2(430f, -320f), PrimaryBtn);
+            var hintBtn = Button("HintButton", root.transform, "提示", new Vector2(180f, 60f), new Vector2(-290f, -420f), HintBtn);
+            var skipBtn = Button("SkipButton", root.transform, "跳过", new Vector2(180f, 60f), new Vector2(-70f, -420f), new Color(0.4f, 0.3f, 0.2f));
+            var continueBtn = Button("ContinueButton", root.transform, "下一题", new Vector2(230f, 72f), new Vector2(430f, -420f), WarmBtn);
             continueBtn.gameObject.SetActive(false);
 
             submit.onClick.AddListener(controller.SubmitAnswer);
@@ -162,27 +246,19 @@ namespace PuzzleForge.Editor
             skipBtn.onClick.AddListener(controller.SkipPuzzle);
             continueBtn.onClick.AddListener(controller.Continue);
 
-            // feedback overlay (rendered above gameplay text)
-            var feedbackPanel = Panel("FeedbackPanel", root, PanelBg);
+            var feedbackPanel = Panel("FeedbackPanel", root.transform, PanelBg);
             var feedback = Text("Feedback", feedbackPanel.transform, 28, TextAnchor.MiddleCenter, Paper);
             Place(feedback.rectTransform, Mid, new Vector2(0f, -90f), new Vector2(1000f, 140f));
-            var score = Text("Score", feedbackPanel.transform, 26, TextAnchor.MiddleCenter, new Color(1f, 0.8f, 0.35f));
+            var score = Text("Score", feedbackPanel.transform, 26, TextAnchor.MiddleCenter, Gold);
             Place(score.rectTransform, Mid, new Vector2(0f, -200f), new Vector2(640f, 50f));
             feedbackPanel.gameObject.SetActive(false);
 
-            // session complete overlay
-            var completePanel = Panel("SessionCompletePanel", root, PanelBg);
-            var summary = Text("SessionSummary", completePanel.transform, 34, TextAnchor.MiddleCenter, Paper);
-            Place(summary.rectTransform, Mid, new Vector2(0f, 20f), new Vector2(900f, 200f));
-            completePanel.gameObject.SetActive(false);
-
-            // loading overlay
-            var loadingPanel = Panel("LoadingPanel", root, new Color(0f, 0f, 0f, 0.6f));
+            var loadingPanel = Panel("LoadingPanel", root.transform, new Color(0f, 0f, 0f, 0.6f));
             var loading = Text("Loading", loadingPanel.transform, 30, TextAnchor.MiddleCenter, Paper);
             Place(loading.rectTransform, Mid, new Vector2(0f, 0f), new Vector2(800f, 60f));
             loadingPanel.gameObject.SetActive(false);
 
-            var hud = new GameObject("PuzzleHUD").AddComponent<PuzzleHUD>();
+            hud = root.gameObject.AddComponent<PuzzleHUD>();
             var so = new SerializedObject(hud);
             so.FindProperty("titleText").objectReferenceValue = title;
             so.FindProperty("metaText").objectReferenceValue = meta;
@@ -201,13 +277,45 @@ namespace PuzzleForge.Editor
             so.FindProperty("hintButton").objectReferenceValue = hintBtn;
             so.FindProperty("skipButton").objectReferenceValue = skipBtn;
             so.FindProperty("continueButton").objectReferenceValue = continueBtn;
-            so.FindProperty("sessionCompletePanel").objectReferenceValue = completePanel.gameObject;
-            so.FindProperty("sessionSummaryText").objectReferenceValue = summary;
             so.FindProperty("loadingPanel").objectReferenceValue = loadingPanel.gameObject;
             so.FindProperty("loadingText").objectReferenceValue = loading;
             so.FindProperty("statusText").objectReferenceValue = status;
             so.ApplyModifiedPropertiesWithoutUndo();
-            return hud;
+            return root;
+        }
+
+        private static Image BuildSummary(Transform parent, GameManager gameManager, out SummaryScreen screen)
+        {
+            var root = Panel("SummaryPanel", parent, Bg);
+            root.raycastTarget = false;
+
+            var title = Text("Title", root.transform, 64, TextAnchor.MiddleCenter, Paper);
+            Place(title.rectTransform, Mid, new Vector2(0f, 220f), new Vector2(900f, 80f));
+            title.text = "本局结束";
+
+            var stats = Text("Stats", root.transform, 40, TextAnchor.MiddleCenter, Paper);
+            Place(stats.rectTransform, Mid, new Vector2(0f, 120f), new Vector2(900f, 60f));
+
+            var rating = Text("Rating", root.transform, 34, TextAnchor.MiddleCenter, Color.white);
+            Place(rating.rectTransform, Mid, new Vector2(0f, 40f), new Vector2(900f, 50f));
+
+            var streak = Text("Streak", root.transform, 30, TextAnchor.MiddleCenter, Gold);
+            Place(streak.rectTransform, Mid, new Vector2(0f, -30f), new Vector2(600f, 44f));
+
+            var replay = Button("ReplayButton", root.transform, "再来一局", new Vector2(380f, 76f), new Vector2(0f, -170f), PrimaryBtn);
+            var menu = Button("MenuButton", root.transform, "返回主菜单", new Vector2(380f, 76f), new Vector2(0f, -270f), new Color(0.3f, 0.32f, 0.4f));
+
+            screen = root.gameObject.AddComponent<SummaryScreen>();
+            var so = new SerializedObject(screen);
+            so.FindProperty("titleText").objectReferenceValue = title;
+            so.FindProperty("statsText").objectReferenceValue = stats;
+            so.FindProperty("ratingText").objectReferenceValue = rating;
+            so.FindProperty("streakText").objectReferenceValue = streak;
+            so.ApplyModifiedPropertiesWithoutUndo();
+
+            replay.onClick.AddListener(gameManager.Replay);
+            menu.onClick.AddListener(gameManager.BackToMenu);
+            return root;
         }
 
         // -------------------------------------------------------------- helpers
@@ -332,6 +440,21 @@ namespace PuzzleForge.Editor
             return input;
         }
 
+        private static void WireButton<T>(T target, string buttonField, UnityEngine.Events.UnityAction handler) where T : Object
+        {
+            var so = new SerializedObject(target);
+            var prop = so.FindProperty(buttonField);
+            if (prop == null || prop.objectReferenceValue == null)
+            {
+                return;
+            }
+            var button = prop.objectReferenceValue as Button;
+            if (button != null)
+            {
+                button.onClick.AddListener(handler);
+            }
+        }
+
         private static void SetRef<T>(T target, string field, UnityEngine.Object value) where T : UnityEngine.Object
         {
             var so = new SerializedObject(target);
@@ -339,17 +462,6 @@ namespace PuzzleForge.Editor
             if (property != null)
             {
                 property.objectReferenceValue = value;
-                so.ApplyModifiedPropertiesWithoutUndo();
-            }
-        }
-
-        private static void SetBool<T>(T target, string field, bool value) where T : UnityEngine.Object
-        {
-            var so = new SerializedObject(target);
-            var property = so.FindProperty(field);
-            if (property != null)
-            {
-                property.boolValue = value;
                 so.ApplyModifiedPropertiesWithoutUndo();
             }
         }

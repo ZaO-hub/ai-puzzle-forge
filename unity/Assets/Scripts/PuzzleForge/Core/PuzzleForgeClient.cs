@@ -76,6 +76,10 @@ namespace PuzzleForge.Core
         public Task<SessionDto> GetSession(string sessionId, CancellationToken ct = default)
             => GetAsync<SessionDto>($"/v1/sessions/{sessionId}", ct);
 
+        public Task<SessionDto> GetDaily(string playerId, int size = 5, CancellationToken ct = default)
+            => GetAsync<SessionDto>(
+                $"/v1/sessions/daily?player_id={Uri.EscapeDataString(playerId)}&size={size}", ct);
+
         public Task<AttemptResultDto> SubmitAnswer(
             string sessionId, string puzzleId, string answer, float timeSpentSeconds, int hintsUsed,
             CancellationToken ct = default)

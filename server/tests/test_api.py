@@ -225,6 +225,20 @@ def test_admin_can_issue_and_revoke_keys(client: TestClient, admin_headers):
     assert client.get("/v1/analytics/overview", headers=new_headers).status_code == 401
 
 
+def test_daily_challenge_is_deterministic(client: TestClient, admin_headers, unity_headers):
+    for difficulty in (20, 40, 60, 80):
+        client.post(
+            "/v1/puzzles/generate",
+            headers=admin_headers,
+            json={"theme": "古墓探险", "puzzle_type": "cipher", "difficulty": difficulty},
+        )
+    first = client.get("/v1/sessions/daily", headers=unity_headers, params={"player_id": "daily-p", "size": 3}).json()
+    second = client.get("/v1/sessions/daily", headers=unity_headers, params={"player_id": "daily-p", "size": 3}).json()
+    assert first["mode"] == "daily"
+    assert len(first["puzzles"]) == 3
+    assert first["puzzle_ids"] == second["puzzle_ids"]
+
+
 def test_validation_errors_use_error_envelope(client: TestClient, admin_headers):
     response = client.post("/v1/puzzles/generate", headers=admin_headers, json={"difficulty": 500})
     assert response.status_code == 422
