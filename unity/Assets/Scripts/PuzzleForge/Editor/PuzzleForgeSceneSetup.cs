@@ -61,6 +61,7 @@ namespace PuzzleForge.Editor
 
             var gameManager = new GameObject("GameManager").AddComponent<GameManager>();
             var canvas = BuildCanvas();
+            CreateCamera();
 
             var menuRoot = BuildMenu(canvas.transform, gameManager, out var menu);
             var gameplayRoot = BuildGameplay(canvas.transform, controller, out var hud);
@@ -132,6 +133,16 @@ namespace PuzzleForge.Editor
             return canvas;
         }
 
+        private static void CreateCamera()
+        {
+            var go = new GameObject("Main Camera", typeof(Camera), typeof(AudioListener));
+            go.tag = "MainCamera";
+            var camera = go.GetComponent<Camera>();
+            camera.clearFlags = CameraClearFlags.SolidColor;
+            camera.backgroundColor = Bg;
+            camera.orthographic = true;
+        }
+
         private static Image BuildMenu(Transform parent, GameManager gameManager, out MainMenuScreen screen)
         {
             var root = Panel("MenuPanel", parent, Bg);
@@ -190,11 +201,6 @@ namespace PuzzleForge.Editor
             so.FindProperty("busyText").objectReferenceValue = busyText;
             so.FindProperty("errorText").objectReferenceValue = error;
             so.ApplyModifiedPropertiesWithoutUndo();
-
-            themeBtn.onClick.AddListener(screen.CycleTheme);
-            play.onClick.AddListener(gameManager.PlayStory);
-            daily.onClick.AddListener(gameManager.PlayDaily);
-            quit.onClick.AddListener(gameManager.Quit);
             return root;
         }
 
@@ -311,10 +317,9 @@ namespace PuzzleForge.Editor
             so.FindProperty("statsText").objectReferenceValue = stats;
             so.FindProperty("ratingText").objectReferenceValue = rating;
             so.FindProperty("streakText").objectReferenceValue = streak;
+            so.FindProperty("replayButton").objectReferenceValue = replay;
+            so.FindProperty("menuButton").objectReferenceValue = menu;
             so.ApplyModifiedPropertiesWithoutUndo();
-
-            replay.onClick.AddListener(gameManager.Replay);
-            menu.onClick.AddListener(gameManager.BackToMenu);
             return root;
         }
 

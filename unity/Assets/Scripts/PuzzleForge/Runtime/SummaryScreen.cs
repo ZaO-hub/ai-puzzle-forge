@@ -1,10 +1,12 @@
+using System;
 using PuzzleForge.Core;
 using UnityEngine;
 using UnityEngine.UI;
 
 namespace PuzzleForge.Runtime
 {
-    /// <summary>End-of-session results screen. Wired to <see cref="GameManager"/>.</summary>
+    /// <summary>End-of-session results screen. Buttons are wired at runtime so the
+    /// scene needs no serialized listeners; missing references are resolved by name.</summary>
     public class SummaryScreen : MonoBehaviour
     {
         [Header("Result")]
@@ -12,6 +14,27 @@ namespace PuzzleForge.Runtime
         [SerializeField] private Text statsText;
         [SerializeField] private Text ratingText;
         [SerializeField] private Text streakText;
+
+        [Header("Actions")]
+        [SerializeField] private Button replayButton;
+        [SerializeField] private Button menuButton;
+
+        public event Action ReplayRequested;
+        public event Action MenuRequested;
+
+        private void Awake()
+        {
+            if (replayButton == null) replayButton = FindButton("ReplayButton");
+            if (menuButton == null) menuButton = FindButton("MenuButton");
+            if (replayButton != null) replayButton.onClick.AddListener(() => { if (ReplayRequested != null) ReplayRequested(); });
+            if (menuButton != null) menuButton.onClick.AddListener(() => { if (MenuRequested != null) MenuRequested(); });
+        }
+
+        private Button FindButton(string childName)
+        {
+            var child = transform.Find(childName);
+            return child != null ? child.GetComponent<Button>() : null;
+        }
 
         public void Render(SessionSummary result, PlayerProfileDto profile)
         {

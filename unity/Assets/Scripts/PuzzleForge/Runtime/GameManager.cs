@@ -41,7 +41,39 @@ namespace PuzzleForge.Runtime
             {
                 sessionController.SessionCompleted += OnSessionCompleted;
             }
+            if (menu != null)
+            {
+                menu.PlayRequested += PlayStory;
+                menu.DailyRequested += PlayDaily;
+                menu.QuitRequested += Quit;
+            }
+            if (summary != null)
+            {
+                summary.ReplayRequested += Replay;
+                summary.MenuRequested += BackToMenu;
+            }
+            EnsureCamera();
             ShowMenu();
+        }
+
+        /// <summary>
+        /// Guarantees a rendering camera exists. The generated scene starts from
+        /// an empty scene (UI only), so a missing camera would show
+        /// "No cameras rendering" in the Game view and leave the background black.
+        /// </summary>
+        private static void EnsureCamera()
+        {
+            if (Camera.main != null)
+            {
+                return;
+            }
+            var go = new GameObject("Main Camera");
+            go.tag = "MainCamera";
+            var camera = go.AddComponent<Camera>();
+            camera.clearFlags = CameraClearFlags.SolidColor;
+            camera.backgroundColor = new Color(0.07f, 0.09f, 0.13f, 1f);
+            camera.orthographic = true;
+            go.AddComponent<AudioListener>();
         }
 
         private async void Start()

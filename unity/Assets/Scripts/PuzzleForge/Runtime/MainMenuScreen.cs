@@ -1,3 +1,4 @@
+using System;
 using PuzzleForge.Core;
 using UnityEngine;
 using UnityEngine.UI;
@@ -37,6 +38,12 @@ namespace PuzzleForge.Runtime
 
         private int _themeIndex;
 
+        /// <summary>Raised when the player presses a menu action. Wired at runtime
+        /// in <see cref="Awake"/> so the scene needs no serialized listeners.</summary>
+        public event Action PlayRequested;
+        public event Action DailyRequested;
+        public event Action QuitRequested;
+
         public string SelectedTheme => Themes[Mathf.Clamp(_themeIndex, 0, Themes.Length - 1)];
 
         private void Awake()
@@ -50,6 +57,18 @@ namespace PuzzleForge.Runtime
             if (errorText != null)
             {
                 errorText.text = "";
+            }
+            if (themeButton != null) themeButton.onClick.AddListener(CycleTheme);
+            if (playButton != null) playButton.onClick.AddListener(() => Raise(PlayRequested));
+            if (dailyButton != null) dailyButton.onClick.AddListener(() => Raise(DailyRequested));
+            if (quitButton != null) quitButton.onClick.AddListener(() => Raise(QuitRequested));
+        }
+
+        private static void Raise(Action action)
+        {
+            if (action != null)
+            {
+                action();
             }
         }
 
