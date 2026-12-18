@@ -32,6 +32,7 @@ namespace PuzzleForge.Core
         public string type;
         public int difficulty;
         public float rating;
+        public string diagram;
         public string[] clues;
         public HintDto[] hints;
         public string[] tags;

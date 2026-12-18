@@ -247,10 +247,16 @@ namespace PuzzleForge.Editor
             var continueBtn = Button("ContinueButton", root.transform, "下一题", new Vector2(230f, 72f), new Vector2(430f, -420f), WarmBtn);
             continueBtn.gameObject.SetActive(false);
 
-            submit.onClick.AddListener(controller.SubmitAnswer);
-            hintBtn.onClick.AddListener(controller.RequestHint);
-            skipBtn.onClick.AddListener(controller.SkipPuzzle);
-            continueBtn.onClick.AddListener(controller.Continue);
+            // diagram: ASCII/Unicode scene sketch rendered in a monospace font
+            var diagram = Text("Diagram", root.transform, 22, TextAnchor.MiddleCenter, new Color(0.68f, 0.88f, 1f));
+            Place(diagram.rectTransform, Mid, new Vector2(0f, 205f), new Vector2(1000f, 150f));
+            diagram.horizontalOverflow = HorizontalWrapMode.Overflow;
+            diagram.font = Font.CreateDynamicFontFromOSFont(
+                new[] { "Consolas", "Courier New", "Menlo", "Courier", "monospace" }, 22) ?? BuiltinFont();
+            diagram.gameObject.SetActive(false);
+
+            // NOTE: gameplay buttons are bound at runtime by PuzzleHUD.Bind(controller);
+            // edit-time AddListener calls are NOT serialized into the scene.
 
             var feedbackPanel = Panel("FeedbackPanel", root.transform, PanelBg);
             var feedback = Text("Feedback", feedbackPanel.transform, 28, TextAnchor.MiddleCenter, Paper);
@@ -269,6 +275,8 @@ namespace PuzzleForge.Editor
             so.FindProperty("titleText").objectReferenceValue = title;
             so.FindProperty("metaText").objectReferenceValue = meta;
             so.FindProperty("narrativeText").objectReferenceValue = narrative;
+            so.FindProperty("diagramText").objectReferenceValue = diagram;
+            so.FindProperty("controller").objectReferenceValue = controller;
             so.FindProperty("cluesText").objectReferenceValue = clues;
             so.FindProperty("progressText").objectReferenceValue = progress;
             so.FindProperty("timerText").objectReferenceValue = timer;

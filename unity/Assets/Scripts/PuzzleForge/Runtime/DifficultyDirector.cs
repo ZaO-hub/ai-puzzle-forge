@@ -62,11 +62,14 @@ namespace PuzzleForge.Runtime
         public static readonly IReadOnlyDictionary<string, string> TypeNames =
             new Dictionary<string, string>
             {
-                { "sequence", "数列规律" },
-                { "cipher", "密码破译" },
-                { "logic_order", "逻辑排序" },
-                { "riddle", "语言谜题" },
-                { "wordplay", "文字游戏" }
+                { "sequence", "数字机关" },
+                { "cipher", "符号密码锁" },
+                { "logic_order", "机关排序" },
+                { "riddle", "场景谜语" },
+                { "wordplay", "文字游戏" },
+                { "pattern", "图案规律" },
+                { "observation", "场景观察" },
+                { "combination", "道具组合" }
             };
     }
 }

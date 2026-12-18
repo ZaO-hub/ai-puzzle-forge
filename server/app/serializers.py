@@ -41,6 +41,7 @@ def to_public(doc: dict[str, Any]) -> PuzzlePublic:
         type=doc["type"],
         difficulty=int(doc["difficulty"]),
         rating=float(doc["rating"]),
+        diagram=str(doc.get("diagram") or ""),
         clues=list(doc.get("clues") or []),
         hints=[Hint.model_validate(h) for h in doc.get("hints") or []],
         tags=list(doc.get("tags") or []),

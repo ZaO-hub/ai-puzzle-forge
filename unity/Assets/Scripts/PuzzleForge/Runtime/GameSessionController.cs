@@ -48,6 +48,14 @@ namespace PuzzleForge.Runtime
             ? client.Config.playerId
             : "player-local";
 
+        private void Awake()
+        {
+            if (hud != null)
+            {
+                hud.Bind(this);
+            }
+        }
+
         private void OnDestroy()
         {
             _lifetime.Cancel();

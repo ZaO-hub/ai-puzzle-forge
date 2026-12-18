@@ -15,6 +15,9 @@ class PuzzleType(str, Enum):
     logic_order = "logic_order"
     riddle = "riddle"
     wordplay = "wordplay"
+    pattern = "pattern"
+    observation = "observation"
+    combination = "combination"
 
 
 class StrictModel(BaseModel):
@@ -64,6 +67,7 @@ class PuzzlePublic(BaseModel):
     type: PuzzleType
     difficulty: int = Field(ge=1, le=100)
     rating: float = Field(description="Elo-scale difficulty used by the adaptive engine")
+    diagram: str = Field(default="", description="ASCII/Unicode scene sketch (0-10 lines)")
     clues: list[str]
     hints: list[Hint]
     tags: list[str]

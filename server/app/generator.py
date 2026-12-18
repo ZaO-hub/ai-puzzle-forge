@@ -84,6 +84,7 @@ class GeneratedPuzzle(BaseModel):
     narrative: str = Field(min_length=20, max_length=800)
     type: PuzzleType
     difficulty: int = Field(ge=1, le=100)
+    diagram: str = Field(default="", max_length=1500)
     clues: list[str] = Field(min_length=2, max_length=8)
     answer: str = Field(min_length=1, max_length=40)
     answer_aliases: list[str] = Field(default_factory=list, max_length=6)
@@ -197,7 +198,9 @@ class PuzzleGenerator:
         answer = normalize_answer(puzzle.answer)
         if len(answer) < 2:
             return True  # single character answers appear inside ordinary words
-        haystacks = [puzzle.narrative] + [h.get("text", "") for h in puzzle.hints if int(h.get("level", 1)) < 3]
+        haystacks = [puzzle.narrative, puzzle.diagram] + [
+            h.get("text", "") for h in puzzle.hints if int(h.get("level", 1)) < 3
+        ]
         return all(answer not in normalize_answer(text) for text in haystacks)
 
     def _title_exists(self, title: str) -> bool:
@@ -217,7 +220,7 @@ class PuzzleGenerator:
         rng = self._rng
         ctx = THEMES.get(theme, THEMES[DEFAULT_THEME])
         chosen = puzzle_type or rng.choice(
-            ["sequence", "cipher", "logic_order", "riddle", "wordplay"]
+            ["pattern", "observation", "combination", "cipher", "riddle", "wordplay", "logic_order"]
         )
         builders = {
             "sequence": self._forge_sequence,
@@ -225,6 +228,9 @@ class PuzzleGenerator:
             "logic_order": self._forge_logic_order,
             "riddle": lambda **kw: self._forge_riddle(kind="riddle", **kw),
             "wordplay": lambda **kw: self._forge_riddle(kind="wordplay", **kw),
+            "pattern": self._forge_pattern,
+            "observation": self._forge_observation,
+            "combination": self._forge_combination,
         }
         payload = builders[chosen](  # type: ignore[operator]
             theme=theme, ctx=ctx, difficulty=difficulty
@@ -492,6 +498,139 @@ class PuzzleGenerator:
             "tags": ["谜语", entry["category"], theme],
         }
 
+    # ------------------------------------------------------------- pattern
+    def _forge_pattern(self, *, theme: str, ctx: dict[str, list[str]], difficulty: int) -> dict[str, Any]:
+        rng = self._rng
+        shapes = ["○", "△", "□", "◇"]
+        names = {"○": "圆形", "△": "三角形", "□": "正方形", "◇": "菱形"}
+        cycle = rng.sample(shapes, 3)
+        # legend: every shape maps to a digit; the fourth shape is a distractor
+        legend_shapes = shapes[:]
+        rng.shuffle(legend_shapes)
+        mapping = {shape: index + 1 for index, shape in enumerate(legend_shapes)}
+        grid = [[cycle[(r + c) % 3] for c in range(3)] for r in range(3)]
+        miss_row, miss_col = rng.randrange(3), rng.randrange(3)
+        answer_shape = grid[miss_row][miss_col]
+        answer = str(mapping[answer_shape])
+        rows = []
+        for r in range(3):
+            cells = ["?" if (r == miss_row and c == miss_col) else grid[r][c] for c in range(3)]
+            rows.append("  ".join(cells))
+        legend = "   ".join(f"{shape}={mapping[shape]}" for shape in legend_shapes)
+        diagram = "\n".join(rows) + "\n" + legend
+        clues = [
+            "墙上的铜盘刻着 3×3 的符号格，其中一格被磨成了「?」（见上图，下方是符号与数字的对照）。",
+            "每一行、每一列都恰好出现三种符号各一次，没有重复。",
+            "机关要求输入「?」代表的数字。",
+        ]
+        hints = [
+            {"level": 1, "text": "先看「?」所在的那一行或那一列，找找缺了哪种符号。", "penalty": 0.20},
+            {"level": 2, "text": "每一行、每一列都刚好是三种造型各出现一次，用这个规律补全。", "penalty": 0.15},
+            {"level": 3, "text": f"缺的是「{names[answer_shape]}」，对照图例下方的数字，第一位就是它的编号。", "penalty": 0.10},
+        ]
+        return {
+            "title": rng.choice(["铜盘的缺口", "九宫符号锁", "磨花的圆盘"]),
+            "narrative": "",
+            "objective": "墙上嵌着一块铜盘，缺了一格符号，旁边的数字对照表或许能告诉你机关密码。",
+            "diagram": diagram,
+            "clues": clues,
+            "answer": answer,
+            "answer_aliases": [answer, _cn_num(int(answer))],
+            "solution_steps": [
+                "观察「?」所在的行与列，用「每行每列三种符号各一次」找出缺失的符号。",
+                f"缺失的符号是「{names[answer_shape]}」。",
+                f"对照图例，该符号对应的数字是 {answer}。",
+            ],
+            "hints": hints,
+            "tags": ["符号", "图案", theme],
+        }
+
+    # --------------------------------------------------------- observation
+    def _forge_observation(self, *, theme: str, ctx: dict[str, list[str]], difficulty: int) -> dict[str, Any]:
+        rng = self._rng
+        symbols = ["★", "☆", "○", "△", "□", "◇"]
+        names = {"★": "实心星", "☆": "空心星", "○": "圆形", "△": "三角形", "□": "正方形", "◇": "菱形"}
+        target = rng.choice(["★", "○", "△"])
+        rows = 2 if difficulty <= 40 else 3
+        cols = 5 if difficulty <= 60 else 6
+        grid = [[rng.choice(symbols) for _ in range(cols)] for _ in range(rows)]
+        grid[0][0] = target  # guarantee at least one
+        # add a few repeats so the count is non-trivial but bounded
+        for _ in range(max(1, difficulty // 25)):
+            grid[rng.randrange(rows)][rng.randrange(cols)] = target
+        count = sum(row.count(target) for row in grid)
+        diagram = "\n".join(" ".join(row) for row in grid)
+        clues = [
+            "墙上的壁画里画着成排的符号（见上图），其中一种被多描了几笔。",
+            f"请数出「{names[target]}」在图里出现了多少次。",
+            "壁画的符号只是干扰，只数题目指定的那一种。",
+        ]
+        hints = [
+            {"level": 1, "text": "从上到下、从左到右逐行数，别跳格。", "penalty": 0.20},
+            {"level": 2, "text": f"只数「{names[target]}」，其他形状一律忽略。", "penalty": 0.15},
+            {"level": 3, "text": f"第一行里就有 {grid[0].count(target)} 个，剩下的在下面几行。", "penalty": 0.10},
+        ]
+        return {
+            "title": rng.choice(["壁画上的记号", "数一数符号", "暗格里的图案"]),
+            "narrative": "",
+            "objective": f"机关需要你报出壁画上「{names[target]}」的数量。",
+            "diagram": diagram,
+            "clues": clues,
+            "answer": str(count),
+            "answer_aliases": [str(count), _cn_num(count)],
+            "solution_steps": [
+                "把图按行拆开，逐行检查每个符号。",
+                f"逐行累加「{names[target]}」的数量，得到 {count}。",
+            ],
+            "hints": hints,
+            "tags": ["观察", "计数", theme],
+        }
+
+    # --------------------------------------------------------- combination
+    def _forge_combination(self, *, theme: str, ctx: dict[str, list[str]], difficulty: int) -> dict[str, Any]:
+        rng = self._rng
+        items = ["火柴", "蜡烛", "铜线", "旧电池", "生锈的钥匙", "玻璃瓶"]
+        picked = rng.sample(items, 3)
+        # pick a target item and a reasonable mechanism clue for it
+        catalog = {
+            "火柴": ("需要点燃某样东西时，它最先派上用场。", "暗格里只有一盒受潮的火柴。"),
+            "蜡烛": ("它能发出光，但必须有人先把它点着。", "抽屉里躺着一根没点燃的蜡烛。"),
+            "铜线": ("把断开的电路接起来，靠的是它。", "台面上散落着一截铜线。"),
+            "旧电池": ("机器的指示灯不亮，它可能已经没有电了。", "地上滚着一节旧电池。"),
+            "生锈的钥匙": ("锁孔被锈住了，硬拧只会把钥匙拧断。", "门边挂着一把生锈的钥匙。"),
+            "玻璃瓶": ("要装下某种东西，你需要一个容器。", "墙角立着一只空玻璃瓶。"),
+        }
+        target = rng.choice(picked)
+        numbering = {item: index + 1 for index, item in enumerate(picked)}
+        diagram = "[1]      [2]      [3]"
+        clues = [
+            "桌上摆着三样东西（见上方编号：[1]、[2]、[3]），墙上的机关还等着被启动。",
+            "机关旁刻着一行小字：" + catalog[target][0],
+            "提示：先看看每样东西能做什么，再决定拿起哪一件。",
+        ]
+        order_text = "、".join(f"[{numbering[item]}] {item}" for item in picked)
+        hints = [
+            {"level": 1, "text": "先想清楚机关现在缺什么，再找对应的工具。", "penalty": 0.20},
+            {"level": 2, "text": "留意每件物品本身的用途，而不是它现在的样子。", "penalty": 0.15},
+            {"level": 3, "text": f"机关需要的是能「{catalog[target][1].rstrip('。')}」的东西。", "penalty": 0.10},
+        ]
+        return {
+            "title": rng.choice(["桌上的三件东西", "机关该用什么", "先拿哪一件"]),
+            "narrative": "",
+            "objective": "机关卡住了，你得从桌上三件东西里挑一件来启动它。",
+            "diagram": diagram,
+            "clues": clues + [f"编号对应：{order_text}。"],
+            "answer": target,
+            "answer_aliases": [target, str(numbering[target])],
+            "solution_steps": [
+                "读机关旁的小字，判断它此刻需要什么功能。",
+                f"在三件物品里，只有「{target}」满足这个功能。",
+                f"因此应选择 {target}（编号 {numbering[target]}）。",
+            ],
+            "hints": hints,
+            "tags": ["道具", "机关", theme],
+        }
+
     # ---------------------------------------------------------------- doc
     def _to_doc(
         self,
@@ -534,6 +673,7 @@ class PuzzleGenerator:
             "type": puzzle.type.value,
             "difficulty": int(puzzle.difficulty),
             "rating": difficulty_to_rating(puzzle.difficulty),
+            "diagram": _sanitize_diagram(puzzle.diagram),
             "clues": puzzle.clues,
             "answer": puzzle.answer.strip(),
             "answer_aliases": [a.strip() for a in puzzle.answer_aliases if a.strip()],
@@ -563,6 +703,27 @@ class PuzzleGenerator:
             stored["_id"], stored["type"], stored["difficulty"], source,
         )
         return stored
+
+
+_DIAGRAM_ALLOWED = set(
+    " \t" + "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
+    "□○△◇★☆●▲■·▪▫╳✕✗✓✔═│─┌┐└┘├┤┬┴┼←→↑↓←→"
+    "+-=|_/\\.,:;[](){}<>!?#'\"@$%&*~"
+)
+
+
+def _sanitize_diagram(raw: str) -> str:
+    """Keep the diagram renderable by the monospace HUD: no CJK, no wall of text."""
+    lines: list[str] = []
+    for line in str(raw or "").replace("\r", "\n").split("\n")[:10]:
+        cleaned = "".join(ch if ch in _DIAGRAM_ALLOWED else " " for ch in line)
+        cleaned = cleaned.rstrip()
+        if len(cleaned) > 42:
+            cleaned = cleaned[:42].rstrip()
+        lines.append(cleaned)
+    while lines and not lines[-1].strip():
+        lines.pop()
+    return "\n".join(lines)
 
 
 def _numeric_aliases(value: int | str) -> list[str]:

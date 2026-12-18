@@ -16,7 +16,7 @@ from .generator import THEME_NAMES
 
 log = logging.getLogger("puzzleforge.seed")
 
-TYPES = ("sequence", "cipher", "logic_order", "riddle", "wordplay")
+TYPES = ("pattern", "cipher", "logic_order", "riddle", "wordplay", "observation", "combination", "sequence")
 
 
 def seed_puzzles(container: Container, count: int = 12, *, difficulty_min: int = 12,

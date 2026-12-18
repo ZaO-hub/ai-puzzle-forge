@@ -7,10 +7,11 @@ using UnityEngine.UI;
 namespace PuzzleForge.UI
 {
     /// <summary>
-    /// uGUI presentation layer. Deliberately dumb: it renders whatever the
-    /// controller gives it and exposes the answer field. Buttons are wired in
-    /// the inspector to <see cref="GameSessionController"/> methods so the HUD
-    /// holds no gameplay state.
+    /// uGUI presentation layer. It renders whatever the controller gives it and
+    /// exposes the answer field. Buttons are bound at runtime (to
+    /// <see cref="GameSessionController"/>) so the scene needs no serialized
+    /// listeners; the layout is also normalised here so an older scene keeps
+    /// working after code updates.
     /// </summary>
     public class PuzzleHUD : MonoBehaviour
     {
@@ -18,6 +19,7 @@ namespace PuzzleForge.UI
         [SerializeField] private Text titleText;
         [SerializeField] private Text metaText;
         [SerializeField] private Text narrativeText;
+        [SerializeField] private Text diagramText;
         [SerializeField] private Text cluesText;
         [SerializeField] private Text progressText;
         [SerializeField] private Text timerText;
@@ -46,6 +48,167 @@ namespace PuzzleForge.UI
         [SerializeField] private Text loadingText;
         [SerializeField] private Text statusText;
 
+        [Header("Wiring")]
+        [SerializeField] private GameSessionController controller;
+
+        private bool _bound;
+        private static readonly Vector2 Mid = new Vector2(0.5f, 0.5f);
+
+        private void Awake()
+        {
+            SetupLayout();
+            EnsureDiagramText();
+            BindButtons();
+        }
+
+        // ------------------------------------------------------------- binding
+        public void Bind(GameSessionController sessionController)
+        {
+            controller = sessionController;
+            BindButtons();
+        }
+
+        private void BindButtons()
+        {
+            if (_bound)
+            {
+                return;
+            }
+            if (controller == null)
+            {
+                controller = FindObjectOfType<GameSessionController>();
+            }
+            if (controller == null)
+            {
+                return;
+            }
+            if (submitButton != null) submitButton.onClick.AddListener(controller.SubmitAnswer);
+            if (hintButton != null) hintButton.onClick.AddListener(controller.RequestHint);
+            if (skipButton != null) skipButton.onClick.AddListener(controller.SkipPuzzle);
+            if (continueButton != null) continueButton.onClick.AddListener(controller.Continue);
+            _bound = true;
+        }
+
+        // -------------------------------------------------------------- layout
+        private void SetupLayout()
+        {
+            // Centred blocks (anchor 0.5,0.5)
+            SetCentre(titleText, new Vector2(0f, 455f), new Vector2(1200f, 60f), 38);
+            SetCentre(metaText, new Vector2(0f, 415f), new Vector2(900f, 36f), 22);
+            SetCentre(narrativeText, new Vector2(0f, 340f), new Vector2(1240f, 130f), 22);
+            SetCentre(cluesText, new Vector2(0f, 120f), new Vector2(1240f, 270f), 23);
+            SetCentre(hintText, new Vector2(-330f, -165f), new Vector2(760f, 110f), 22);
+            SetCentre(statusText, new Vector2(0f, 505f), new Vector2(1100f, 34f), 21);
+
+            // Top-left profile (anchor + pivot top-left so text is never clipped)
+            if (profileText != null)
+            {
+                DockTopLeft(profileText.rectTransform, new Vector2(28f, -24f), new Vector2(700f, 34f));
+                profileText.fontSize = 20;
+            }
+            if (rankText != null)
+            {
+                DockTopLeft(rankText.rectTransform, new Vector2(28f, -60f), new Vector2(260f, 38f));
+                rankText.fontSize = 26;
+            }
+            // Top-right progress / timer
+            if (progressText != null)
+            {
+                DockTopRight(progressText.rectTransform, new Vector2(-28f, -24f), new Vector2(320f, 34f));
+                progressText.fontSize = 22;
+            }
+            if (timerText != null)
+            {
+                DockTopRight(timerText.rectTransform, new Vector2(-28f, -64f), new Vector2(200f, 42f));
+                timerText.fontSize = 30;
+            }
+
+            if (narrativeText != null)
+            {
+                narrativeText.horizontalOverflow = HorizontalWrapMode.Wrap;
+                narrativeText.verticalOverflow = VerticalWrapMode.Overflow;
+                narrativeText.lineSpacing = 1.1f;
+            }
+            if (cluesText != null)
+            {
+                cluesText.horizontalOverflow = HorizontalWrapMode.Wrap;
+                cluesText.verticalOverflow = VerticalWrapMode.Overflow;
+                cluesText.lineSpacing = 1.15f;
+            }
+            if (hintText != null)
+            {
+                hintText.horizontalOverflow = HorizontalWrapMode.Wrap;
+                hintText.verticalOverflow = VerticalWrapMode.Overflow;
+            }
+        }
+
+        private static void SetCentre(Text text, Vector2 position, Vector2 size, int fontSize)
+        {
+            if (text == null)
+            {
+                return;
+            }
+            var rt = text.rectTransform;
+            rt.anchorMin = Mid;
+            rt.anchorMax = Mid;
+            rt.pivot = Mid;
+            rt.anchoredPosition = position;
+            rt.sizeDelta = size;
+            text.fontSize = fontSize;
+        }
+
+        private static void DockTopLeft(RectTransform rt, Vector2 position, Vector2 size)
+        {
+            rt.anchorMin = new Vector2(0f, 1f);
+            rt.anchorMax = new Vector2(0f, 1f);
+            rt.pivot = new Vector2(0f, 1f);
+            rt.anchoredPosition = position;
+            rt.sizeDelta = size;
+        }
+
+        private static void DockTopRight(RectTransform rt, Vector2 position, Vector2 size)
+        {
+            rt.anchorMin = new Vector2(1f, 1f);
+            rt.anchorMax = new Vector2(1f, 1f);
+            rt.pivot = new Vector2(1f, 1f);
+            rt.anchoredPosition = position;
+            rt.sizeDelta = size;
+        }
+
+        private void EnsureDiagramText()
+        {
+            if (diagramText != null || cluesText == null)
+            {
+                return;
+            }
+            var go = new GameObject("DiagramText", typeof(RectTransform));
+            go.transform.SetParent(cluesText.transform.parent, false);
+            var rt = (RectTransform)go.transform;
+            rt.anchorMin = Mid;
+            rt.anchorMax = Mid;
+            rt.pivot = Mid;
+            rt.anchoredPosition = new Vector2(0f, 205f);
+            rt.sizeDelta = new Vector2(1000f, 150f);
+
+            var text = go.AddComponent<Text>();
+            text.font = MonoFont();
+            text.fontSize = 22;
+            text.alignment = TextAnchor.MiddleCenter;
+            text.color = new Color(0.68f, 0.88f, 1f, 1f);
+            text.horizontalOverflow = HorizontalWrapMode.Overflow;
+            text.verticalOverflow = VerticalWrapMode.Overflow;
+            text.raycastTarget = false;
+            diagramText = text;
+        }
+
+        private static Font MonoFont()
+        {
+            var font = Font.CreateDynamicFontFromOSFont(
+                new[] { "Consolas", "Courier New", "Menlo", "Courier", "monospace" }, 22);
+            return font != null ? font : Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        }
+
+        // -------------------------------------------------------------- render
         public void Render(PuzzleDto puzzle, PlayerProfileDto profile, int index, int total)
         {
             if (puzzle == null)
@@ -62,6 +225,33 @@ namespace PuzzleForge.UI
                                 $"· 预计 {Mathf.Max(1, puzzle.estimated_seconds / 60)} 分钟";
             }
             if (narrativeText != null) narrativeText.text = puzzle.narrative;
+
+            EnsureDiagramText();
+            var hasDiagram = diagramText != null && !string.IsNullOrEmpty(puzzle.diagram);
+            if (diagramText != null)
+            {
+                diagramText.gameObject.SetActive(hasDiagram);
+                if (hasDiagram)
+                {
+                    diagramText.text = puzzle.diagram;
+                    var lines = puzzle.diagram.Split('\n').Length;
+                    diagramText.fontSize = lines <= 5 ? 24 : (lines <= 8 ? 20 : 17);
+                }
+            }
+            if (hasDiagram)
+            {
+                SetCentre(cluesText, new Vector2(0f, 35f), new Vector2(1240f, 170f), 23);
+                if (diagramText != null)
+                {
+                    diagramText.rectTransform.anchoredPosition = new Vector2(0f, 205f);
+                    diagramText.rectTransform.sizeDelta = new Vector2(1000f, 150f);
+                }
+            }
+            else
+            {
+                SetCentre(cluesText, new Vector2(0f, 120f), new Vector2(1240f, 270f), 23);
+            }
+
             if (cluesText != null)
             {
                 var builder = new StringBuilder();
@@ -87,6 +277,7 @@ namespace PuzzleForge.UI
             if (skipButton != null) skipButton.interactable = true;
             if (continueButton != null) continueButton.gameObject.SetActive(false);
             if (statusText != null) statusText.text = string.Empty;
+            BindButtons();
             RenderProfile(profile);
         }
 
