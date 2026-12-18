@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import logging
 import os
+import threading
 import time
 import uuid
 from contextlib import asynccontextmanager
@@ -24,7 +25,7 @@ log = logging.getLogger("puzzleforge")
 DESCRIPTION = """
 **谜境工坊 / PuzzleForge** —— AI 驱动的智能解谜游戏生成系统后端。
 
-* **GPT-4 内容生成**：谜题正文、分级提示、解题解析、错误反馈全部由 LLM 产出，JSON Schema 强校验，失败自动降级到离线生成器。
+* **LLM 内容生成（DeepSeek 默认，兼容 GPT-4）**：谜题正文、分级提示、解题解析、错误反馈全部由 LLM 产出，JSON Schema 强校验，失败自动降级到离线生成器。
 * **难度自适应**：Elo 潜变量模型同时给玩家与谜题打分，按 70% 目标成功率选题，谜题难度随真实数据自校准。
 * **MongoDB 内容库**：支持多实例部署，所有统计与实验数据同库落盘。
 * **可解释推荐**：难度拟合 + 题材偏好 + 新鲜度 + 质量的加权评分，每个推荐都返回理由。
@@ -80,6 +81,17 @@ def seed_demo_keys(container: Container) -> None:
     log.warning("development API keys written to %s (plaintext, never commit this file)", target)
 
 
+def _safe_seed(container: Container, count: int) -> None:
+    """Run the demo seeding in a background thread; never crash the process."""
+    from .seed import seed_puzzles
+
+    try:
+        seed_puzzles(container, count=count)
+        log.info("background seeding finished (%s puzzles requested)", count)
+    except Exception:  # pragma: no cover - depends on upstream LLM
+        log.exception("background seeding failed")
+
+
 def create_app(settings: Settings | None = None) -> FastAPI:
     settings = settings or get_settings()
     configure_logging(settings)
@@ -92,7 +104,15 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         if settings.seed_puzzles and container.store.count("puzzles") == 0:
             from .seed import seed_puzzles
 
-            seed_puzzles(container, count=settings.seed_puzzles)
+            # Seeding with a live LLM can take tens of seconds, so it must not
+            # block startup: the API starts serving immediately and the seed
+            # runs in a daemon thread.
+            threading.Thread(
+                target=_safe_seed,
+                args=(container, settings.seed_puzzles),
+                name="puzzleforge-seed",
+                daemon=True,
+            ).start()
         log.info(
             "PuzzleForge %s starting (env=%s storage=%s llm=%s)",
             settings.version,

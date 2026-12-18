@@ -46,19 +46,23 @@ class LLMGateway:
     def __init__(self, settings: Settings, store: Store) -> None:
         self._settings = settings
         self._store = store
+        self._provider = settings.resolved_provider
+        self._model = settings.resolved_model
         self._client = None
         if settings.llm_enabled:
             try:
                 from openai import OpenAI
 
+                # DeepSeek exposes an OpenAI-compatible API, so the same SDK
+                # works for both providers; only base_url / model differ.
                 self._client = OpenAI(
-                    api_key=settings.openai_api_key,
-                    base_url=settings.openai_base_url,
+                    api_key=settings.resolved_api_key,
+                    base_url=settings.resolved_base_url,
                     timeout=settings.openai_timeout_seconds,
                     max_retries=0,  # retries handled here for observability
                 )
             except Exception as exc:  # pragma: no cover - import/env issues
-                log.warning("OpenAI client unavailable, falling back to offline forge: %s", exc)
+                log.warning("%s client unavailable, falling back to offline forge: %s", self._provider, exc)
                 self._client = None
 
     @property
@@ -67,7 +71,7 @@ class LLMGateway:
 
     @property
     def mode(self) -> str:
-        return self._settings.openai_model if self.available else "offline-forge"
+        return self._model if self.available else "offline-forge"
 
     def complete_json(
         self,
@@ -85,16 +89,19 @@ class LLMGateway:
         for attempt in range(1, self._settings.llm_max_retries + 2):
             started = time.perf_counter()
             try:
-                response = self._client.chat.completions.create(
-                    model=self._settings.openai_model,
-                    messages=[
+                create_kwargs = {
+                    "model": self._model,
+                    "messages": [
                         {"role": "system", "content": system},
                         {"role": "user", "content": user},
                     ],
-                    temperature=temperature,
-                    max_tokens=max_tokens,
-                    response_format={"type": "json_object"},
-                )
+                    "temperature": temperature,
+                    "max_tokens": max_tokens,
+                    "response_format": {"type": "json_object"},
+                }
+                if self._provider == "deepseek" and self._settings.llm_reasoning_effort:
+                    create_kwargs["reasoning_effort"] = self._settings.llm_reasoning_effort
+                response = self._client.chat.completions.create(**create_kwargs)
                 latency_ms = int((time.perf_counter() - started) * 1000)
                 raw = (response.choices[0].message.content or "").strip()
                 data = _parse_json(raw)
@@ -107,8 +114,8 @@ class LLMGateway:
                 )
                 result = LLMResult(
                     data=data,
-                    model=self._settings.openai_model,
-                    provider="openai",
+                    model=self._model,
+                    provider=self._provider,
                     prompt_tokens=prompt_tokens,
                     completion_tokens=completion_tokens,
                     cost_usd=round(cost, 6),
@@ -123,7 +130,7 @@ class LLMGateway:
                 time.sleep(min(1.5 * attempt, 4.0))
         self._record(
             purpose,
-            LLMResult({}, self._settings.openai_model, "openai", 0, 0, 0.0, 0),
+            LLMResult({}, self._model, self._provider, 0, 0, 0.0, 0),
             ok=False,
             error=last_error[:500],
         )

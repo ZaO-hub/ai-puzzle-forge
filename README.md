@@ -1,8 +1,8 @@
 # 谜境工坊 · PuzzleForge
 
-**AI 驱动的智能解谜游戏生成系统** —— Unity + GPT-4 + MongoDB
+**AI 驱动的智能解谜游戏生成系统** —— Unity + DeepSeek + MongoDB
 
-用 GPT-4 把谜题设计变成可实时生成的服务，用 Elo 双评分把难度从「策划手感」变成可测量、
+用大模型（DeepSeek，OpenAI 兼容接口）把谜题设计变成可实时生成的服务，用 Elo 双评分把难度从「策划手感」变成可测量、
 可自校准的数值，再用 MongoDB 把每一局对局变成下一批谜题的训练信号。
 
 ![Python](https://img.shields.io/badge/python-3.11%2B-blue)
@@ -37,7 +37,7 @@
 ```
 Unity 客户端 ──HTTPS/X-API-Key──▶ FastAPI ──▶ 领域服务 ──▶ MongoDB
    │                                  │
-   │                                  ├─▶ LLMGateway ──▶ GPT-4o
+   │                                  ├─▶ LLMGateway ──▶ DeepSeek
    └─ 离线缓存 / 批量埋点 ────────────┘
 ```
 
@@ -90,13 +90,16 @@ docker compose up --build
 # Mongo    mongodb://localhost:27017
 ```
 
-### 接入 GPT-4
+### 接入大模型（DeepSeek 默认，兼容 OpenAI）
 
 ```bash
-# .env
-OPENAI_API_KEY=sk-...
-OPENAI_MODEL=gpt-4o
+# .env —— DeepSeek（OpenAI 兼容接口）
+PUZZLEFORGE_LLM_PROVIDER=deepseek
+DEEPSEEK_API_KEY=sk-...
+DEEPSEEK_MODEL=deepseek-flash
 ```
+
+也支持 OpenAI 兼容服务：设 `PUZZLEFORGE_LLM_PROVIDER=openai` + `OPENAI_API_KEY` / `OPENAI_MODEL`（如 `gpt-4o`）。
 
 不配置 Key 时自动使用**离线锻造**（真实可解、带三级提示），全部测试与演示均可离线运行。
 
@@ -169,7 +172,7 @@ python scripts/simulate_adaptive.py
 
 ## 状态与边界
 
-- ✅ 后端 21 个接口、54 个测试、离线生成器、GPT-4 生成路径、Elo 算法、推荐、分析、Key 体系、每日挑战
+- ✅ 后端 21 个接口、55 个测试、离线生成器、DeepSeek/GPT-4 生成路径、Elo 算法、推荐、分析、Key 体系、每日挑战
 - ✅ Unity 工程（2022.3 LTS 可直接打开，主菜单/闯关/结算三屏 + 每日挑战，`PuzzleForge > Setup Demo Scene` 可一键重建）
 - 🔜 向量去重、异步备题队列、A/B 平台、多语言内容包
 - 非目标：账号与支付、美术资源生产、实时对战

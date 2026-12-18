@@ -170,7 +170,11 @@ class PuzzleGenerator:
             target_seconds=target_seconds,
         )
         result = self._llm.complete_json(
-            system=SYSTEM_PROMPT, user=prompt, purpose="puzzle.generate", temperature=0.9
+            system=SYSTEM_PROMPT,
+            user=prompt,
+            purpose="puzzle.generate",
+            temperature=0.9,
+            max_tokens=3000,
         )
         if result is None:
             return None

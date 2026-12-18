@@ -73,7 +73,8 @@ def settings(tmp_path):
     return Settings(
         env="test",
         storage="memory",
-        llm_provider="local",
+        llm_provider="openai",
+        openai_api_key="sk-test",
         llm_max_retries=0,
         data_dir=tmp_path,
     )
@@ -163,9 +164,12 @@ def test_generator_falls_back_on_invalid_schema(settings, monkeypatch):
 
 
 def test_llm_gateway_reports_available_state(settings):
-    offline = LLMGateway(settings, MemoryStore())
-    assert offline.available is False
-    assert offline.mode == "offline-forge"
+    offline = Settings(env="test", storage="memory", llm_provider="local", data_dir=settings.data_dir)
+    from app.llm import LLMGateway as _Gateway
+
+    offline_gateway = _Gateway(offline, MemoryStore())
+    assert offline_gateway.available is False
+    assert offline_gateway.mode == "offline-forge"
 
     enabled = Settings(
         env="test",
@@ -177,3 +181,20 @@ def test_llm_gateway_reports_available_state(settings):
     gateway = LLMGateway(enabled, MemoryStore())
     assert gateway.available is True
     assert gateway.mode == "gpt-4o"
+
+
+def test_deepseek_provider_is_resolved_from_key(tmp_path):
+    settings = Settings(
+        env="test",
+        storage="memory",
+        llm_provider="auto",
+        deepseek_api_key="sk-deepseek",
+        data_dir=tmp_path,
+    )
+    assert settings.resolved_provider == "deepseek"
+    assert settings.resolved_base_url == "https://api.deepseek.com"
+    assert settings.resolved_model == "deepseek-flash"
+
+    gateway = LLMGateway(settings, MemoryStore())
+    assert gateway.available is True
+    assert gateway.mode == "deepseek-flash"

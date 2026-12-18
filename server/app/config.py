@@ -79,12 +79,18 @@ class Settings:
     mongodb_db: str = "puzzleforge"
     mongodb_timeout_ms: int = 3000
 
-    # LLM: "auto" picks OpenAI when a key is present, otherwise the offline forge
+    # LLM: "auto" prefers DeepSeek when its key exists, then OpenAI, else the offline forge
     llm_provider: str = "auto"
     openai_api_key: str = ""
     openai_base_url: str = "https://api.openai.com/v1"
     openai_model: str = "gpt-4o"
+    deepseek_api_key: str = ""
+    deepseek_base_url: str = "https://api.deepseek.com"
+    deepseek_model: str = "deepseek-flash"
     openai_timeout_seconds: float = 45.0
+    # DeepSeek reasoning models: "none" disables thinking (fast, cheap, no hidden
+    # reasoning tokens); "low"/"medium"/"high" enable it progressively.
+    llm_reasoning_effort: str = "none"
     llm_max_retries: int = 2
     llm_input_usd_per_mtok: float = 2.5
     llm_output_usd_per_mtok: float = 10.0
@@ -97,17 +103,44 @@ class Settings:
     data_dir: Path = REPO_ROOT / "data"
 
     @property
-    def llm_enabled(self) -> bool:
-        provider = self.llm_provider.lower()
+    def resolved_provider(self) -> str:
+        provider = (self.llm_provider or "auto").lower()
         if provider == "local":
-            return False
+            return "local"
         if provider == "openai":
-            return bool(self.openai_api_key)
-        return bool(self.openai_api_key)
+            return "openai"
+        if provider == "deepseek":
+            return "deepseek"
+        if self.deepseek_api_key:
+            return "deepseek"
+        if self.openai_api_key:
+            return "openai"
+        return "local"
+
+    @property
+    def resolved_api_key(self) -> str:
+        return self.deepseek_api_key if self.resolved_provider == "deepseek" else self.openai_api_key
+
+    @property
+    def resolved_base_url(self) -> str:
+        return self.deepseek_base_url if self.resolved_provider == "deepseek" else self.openai_base_url
+
+    @property
+    def resolved_model(self) -> str:
+        provider = self.resolved_provider
+        if provider == "deepseek":
+            return self.deepseek_model
+        if provider == "openai":
+            return self.openai_model
+        return ""
+
+    @property
+    def llm_enabled(self) -> bool:
+        return self.resolved_provider != "local" and bool(self.resolved_api_key)
 
     @property
     def llm_mode(self) -> str:
-        return "openai" if self.llm_enabled else "local"
+        return self.resolved_model if self.llm_enabled else "offline-forge"
 
     @classmethod
     def from_env(cls) -> "Settings":
@@ -128,6 +161,10 @@ class Settings:
             openai_api_key=_str("OPENAI_API_KEY", ""),
             openai_base_url=_str("OPENAI_BASE_URL", "https://api.openai.com/v1"),
             openai_model=_str("OPENAI_MODEL", "gpt-4o"),
+            deepseek_api_key=_str("DEEPSEEK_API_KEY", ""),
+            deepseek_base_url=_str("DEEPSEEK_BASE_URL", "https://api.deepseek.com"),
+            deepseek_model=_str("DEEPSEEK_MODEL", "deepseek-flash"),
+            llm_reasoning_effort=_str("PUZZLEFORGE_LLM_REASONING_EFFORT", "none").lower(),
             openai_timeout_seconds=_float("OPENAI_TIMEOUT_SECONDS", 45.0),
             llm_max_retries=_int("PUZZLEFORGE_LLM_MAX_RETRIES", 2),
             llm_input_usd_per_mtok=_float("PUZZLEFORGE_LLM_INPUT_USD_PER_MTOK", 2.5),

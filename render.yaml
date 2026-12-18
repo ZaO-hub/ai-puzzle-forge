@@ -30,11 +30,17 @@ services:
         value: "*"
       - key: PUZZLEFORGE_RATE_LIMIT_PER_MINUTE
         value: "600"
-      # GPT-4：把下面两个变量换成你的真实值（在 Render Dashboard 覆盖）
-      - key: OPENAI_API_KEY
+      # LLM：默认接 DeepSeek（OpenAI 兼容）；在 Render Dashboard 覆盖 DEEPSEEK_API_KEY
+      - key: PUZZLEFORGE_LLM_PROVIDER
+        value: deepseek
+      - key: DEEPSEEK_API_KEY
         sync: false
         value: sk-...
-      - key: OPENAI_MODEL
-        value: gpt-4o
+      - key: DEEPSEEK_BASE_URL
+        value: https://api.deepseek.com
+      - key: DEEPSEEK_MODEL
+        value: deepseek-flash
+      - key: PUZZLEFORGE_LLM_REASONING_EFFORT
+        value: none
       - key: OPENAI_TIMEOUT_SECONDS
         value: "45"
