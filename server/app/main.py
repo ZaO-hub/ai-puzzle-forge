@@ -56,10 +56,13 @@ def seed_demo_keys(container: Container) -> None:
     if not settings.seed_demo_key:
         return
     issued: dict[str, str] = {}
-    for name, role in (("dev-console", "admin"), ("unity-client", "unity-client")):
+    for name, role, fixed in (
+        ("dev-console", "admin", settings.demo_admin_key),
+        ("unity-client", "unity-client", settings.demo_unity_key),
+    ):
         if container.store.find("api_keys", {"name": name}, limit=1):
             continue
-        raw, _record = container.auth.issue(name, role=role)
+        raw, _record = container.auth.issue(name, role=role, raw=fixed or None)
         issued[name] = raw
 
     if not issued:

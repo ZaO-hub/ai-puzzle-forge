@@ -74,6 +74,7 @@ class ApiKeyService:
         scopes: Iterable[str] | None = None,
         role: str | None = None,
         expires_days: int | None = None,
+        raw: str | None = None,
     ) -> tuple[str, dict[str, Any]]:
         name = (name or "").strip()
         if not name:
@@ -90,7 +91,7 @@ class ApiKeyService:
         if not resolved:
             raise ValueError("at least one scope is required")
 
-        raw = f"pf_{self._env}_{secrets.token_urlsafe(24)}"
+        raw = (raw or "").strip() or f"pf_{self._env}_{secrets.token_urlsafe(24)}"
         salt = secrets.token_hex(16)
         record = {
             "_id": new_id("key"),

@@ -99,6 +99,10 @@ class Settings:
     request_body_limit_kb: int = 256
     seed_demo_key: bool = False
     seed_puzzles: int = 0
+    # Optional fixed development keys so restarts do not invalidate the Unity
+    # client's ApiConfig. Never set these in production.
+    demo_admin_key: str = ""
+    demo_unity_key: str = ""
 
     data_dir: Path = REPO_ROOT / "data"
 
@@ -173,6 +177,8 @@ class Settings:
             request_body_limit_kb=_int("PUZZLEFORGE_BODY_LIMIT_KB", 256),
             seed_demo_key=_bool("PUZZLEFORGE_SEED_DEMO_KEY", False),
             seed_puzzles=_int("PUZZLEFORGE_SEED_PUZZLES", 0),
+            demo_admin_key=_str("PUZZLEFORGE_DEMO_ADMIN_KEY", ""),
+            demo_unity_key=_str("PUZZLEFORGE_DEMO_UNITY_KEY", ""),
             data_dir=data_dir,
         )
 
