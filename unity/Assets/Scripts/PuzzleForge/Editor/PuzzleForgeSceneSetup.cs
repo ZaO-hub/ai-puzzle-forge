@@ -1,4 +1,5 @@
 #if UNITY_EDITOR
+using System.Collections.Generic;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -7,6 +8,7 @@ using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 using PuzzleForge.Core;
+using PuzzleForge.Night;
 using PuzzleForge.Runtime;
 using PuzzleForge.Telemetry;
 using PuzzleForge.UI;
@@ -25,6 +27,7 @@ namespace PuzzleForge.Editor
     {
         private const string ConfigPath = "Assets/PuzzleForge/ApiConfig.asset";
         private const string ScenePath = "Assets/Scenes/Main.unity";
+        private const string NightScenePath = "Assets/Scenes/Night1.unity";
 
         private static readonly Color Bg = new Color(0.07f, 0.09f, 0.13f, 1f);
         private static readonly Color PanelBg = new Color(0f, 0f, 0f, 0.85f);
@@ -38,6 +41,38 @@ namespace PuzzleForge.Editor
         public static void BuildDemoScene()
         {
             Build();
+        }
+
+        [MenuItem("PuzzleForge/Setup Night 1 Scene")]
+        public static void BuildNightSceneMenu()
+        {
+            BuildNightScene();
+        }
+
+        /// <summary>
+        /// P0 prototype scene: a single Night1Controller that builds the whole
+        /// silhouette scene and UI at runtime. No backend / API key needed.
+        /// </summary>
+        public static void BuildNightScene()
+        {
+            var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            scene.name = "Night1";
+
+            CreateCamera();
+            new GameObject("EventSystem", typeof(EventSystem), typeof(StandaloneInputModule));
+            new GameObject("Night1", typeof(Night1Controller));
+
+            EnsureFolder("Assets/Scenes");
+            EditorSceneManager.SaveScene(scene, NightScenePath);
+
+            var scenes = new List<EditorBuildSettingsScene>(EditorBuildSettings.scenes);
+            if (!scenes.Exists(s => s.path == NightScenePath))
+            {
+                scenes.Insert(0, new EditorBuildSettingsScene(NightScenePath, true));
+            }
+            EditorBuildSettings.scenes = scenes.ToArray();
+            AssetDatabase.SaveAssets();
+            Debug.Log("[PuzzleForge] night 1 scene saved to " + NightScenePath + " — open it and press Play.");
         }
 
         public static void Build()
