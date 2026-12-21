@@ -176,7 +176,8 @@ namespace PuzzleForge.Run
             // Idempotency: repeating the last (run_id, day) returns the same response.
             if (record.last_completed_day == day && !string.IsNullOrEmpty(record.last_response_json))
             {
-                return Task.FromResult(JsonUtility.FromJson<DayCompleteResponse>(record.last_response_json));
+                var stored = JsonUtility.FromJson<DayCompleteResponse>(record.last_response_json);
+                return Task.FromResult(NormalizeStoredResponse(stored));
             }
             if (state.status != "active")
             {
@@ -467,6 +468,35 @@ namespace PuzzleForge.Run
         }
 
         // ---------------------------------------------------------------- helpers
+
+        /// <summary>
+        /// JsonUtility serialises null nested objects as empty objects; turn those
+        /// back into null when replaying a stored completion response for idempotency.
+        /// </summary>
+        private static DayCompleteResponse NormalizeStoredResponse(DayCompleteResponse response)
+        {
+            if (response == null)
+            {
+                return null;
+            }
+            if (response.cycle != null && response.cycle.cycle == 0)
+            {
+                response.cycle = null;
+            }
+            if (response.ending != null && string.IsNullOrEmpty(response.ending.ending_id))
+            {
+                response.ending = null;
+            }
+            if (response.next != null && response.next.day == 0)
+            {
+                response.next = null;
+            }
+            if (response.day_result != null && string.IsNullOrEmpty(response.day_result.survey))
+            {
+                response.day_result.survey = null;
+            }
+            return response;
+        }
 
         public static string EndingTitle(string endingId)
         {

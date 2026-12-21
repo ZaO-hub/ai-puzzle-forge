@@ -50,8 +50,9 @@ M1 的字段契约以 [`docs/work-packages/00-shared-contracts.md`](../docs/work
   - `force_end_4`：三周期通过后第 16–18 天灯油耗尽 → End4（真结局）
   - `pass_all`：一直通过（用于验证 15 → 16 天无总结与无尽）；`auto` 为按 metrics 正常计分。
 - 本地缓存：`PlayerPrefs["puzzleforge.run_id"]` + `Application.persistentDataPath/run_cache.json`
-  （当前日 payload、SceneState 快照、RunState、待补交结算）。断网时用缓存继续当前日，
-  `/complete` 失败会保存待提交请求，下次启动/继续时先幂等重试。
+  （当前日 payload、SceneState 快照、当日 metrics 计数、RunState、待补交结算）。同一天恢复时
+  场景状态与 metrics 计数一并恢复，不会因为重进已完成快照而提交空 metrics 导致低分；
+  断网时用缓存继续当前日，`/complete` 失败会保存待提交请求，下次启动/继续时先幂等重试。
 - **切换到 M3 真实接口**：选中 `RunScene`，取消勾选 `Use Mock`；`Api Config` 已指向
   `Assets/PuzzleForge/ApiConfig.asset`，填入 API Key 即可，代码无需改动
   （`RunSceneBootstrap` 会创建 `PuzzleForgeClient` + `HttpRunApi` + `TelemetryBuffer`）。

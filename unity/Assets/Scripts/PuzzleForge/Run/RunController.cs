@@ -488,9 +488,15 @@ namespace PuzzleForge.Run
                     TryParseSnapshot(oldCache.snapshot_json, out cachedSnapshot);
                 }
 
-                // 3) Prime telemetry + runtime/view.
+                // 3) Prime telemetry + runtime/view. For a same-day resume, restore the
+                //    metric counters as well as the SceneState; otherwise a completed
+                //    snapshot would be submitted with empty metrics (score ~55).
                 _currentPayload = payload;
                 _telemetry.BeginDay(runId, payload.day, payload.cycle, payload.script, _runtime);
+                if (sameDayCache && !string.IsNullOrEmpty(oldCache.telemetry_json))
+                {
+                    TryImportTelemetry(oldCache.telemetry_json);
+                }
 
                 if (!_viewInitialized)
                 {
@@ -519,6 +525,7 @@ namespace PuzzleForge.Run
                 if (!sameDayCache)
                 {
                     cache.snapshot_json = "";
+                    cache.telemetry_json = "";
                     cache.has_pending_completion = false;
                     cache.pending_metrics_json = "";
                     cache.pending_survey = "";
@@ -1022,6 +1029,7 @@ namespace PuzzleForge.Run
                     tier = _currentPayload.tier,
                     payload_json = JsonUtility.ToJson(_currentPayload),
                     snapshot_json = "",
+                    telemetry_json = "",
                     has_pending_completion = false,
                     pending_metrics_json = "",
                     pending_survey = "",
@@ -1029,6 +1037,7 @@ namespace PuzzleForge.Run
                 };
             }
             cache.snapshot_json = JsonUtility.ToJson(_runtime.Snapshot());
+            cache.telemetry_json = _telemetry == null ? "" : JsonUtility.ToJson(_telemetry.ExportState());
             cache.run_state_json = JsonUtility.ToJson(_currentRun);
             RunCache.Save(cache);
         }
@@ -1065,12 +1074,14 @@ namespace PuzzleForge.Run
                     tier = _currentPayload.tier,
                     payload_json = JsonUtility.ToJson(_currentPayload),
                     snapshot_json = _runtime == null ? "" : JsonUtility.ToJson(_runtime.Snapshot()),
+                    telemetry_json = "",
                     ending_json = ""
                 };
             }
             cache.has_pending_completion = true;
             cache.pending_metrics_json = JsonUtility.ToJson(metrics ?? new DayMetrics());
             cache.pending_survey = survey ?? "";
+            cache.telemetry_json = _telemetry == null ? "" : JsonUtility.ToJson(_telemetry.ExportState());
             cache.run_state_json = JsonUtility.ToJson(_currentRun);
             RunCache.Save(cache);
         }
@@ -1156,6 +1167,26 @@ namespace PuzzleForge.Run
             catch (Exception)
             {
                 snapshot = null;
+            }
+        }
+
+        private void TryImportTelemetry(string json)
+        {
+            if (_telemetry == null || string.IsNullOrEmpty(json))
+            {
+                return;
+            }
+            try
+            {
+                var state = JsonUtility.FromJson<RunTelemetryState>(json);
+                if (state != null)
+                {
+                    _telemetry.ImportState(state);
+                }
+            }
+            catch (Exception exception)
+            {
+                Debug.LogWarning("[PuzzleForge] Could not restore day telemetry counters: " + exception.Message);
             }
         }
 

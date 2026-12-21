@@ -20,6 +20,7 @@ namespace PuzzleForge.Run
         public string payload_json;
         public string snapshot_json;
         public string run_state_json;
+        public string telemetry_json;
         public bool has_pending_completion;
         public string pending_metrics_json;
         public string pending_survey;

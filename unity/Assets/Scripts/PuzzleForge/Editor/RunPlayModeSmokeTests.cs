@@ -186,6 +186,7 @@ namespace PuzzleForge.Editor
             runtime.Interact("toolbox");
             runtime.SelectItem("screwdriver");
             runtime.Interact("tide_map");
+            runtime.Interact("recess");
             runtime.Interact("drawer");
             runtime.SubmitMechanism("drawer_lock", new[] { "○", "○", "○" });
             runtime.SubmitMechanism("drawer_lock", new[] { "△", "○", "□" });
@@ -199,6 +200,15 @@ namespace PuzzleForge.Editor
             runtime.Interact("signal_stand");
 
             Check(runtime.Completed, "night 1 completes");
+            var cacheAtCompletion = RunCache.Load();
+            Check(cacheAtCompletion != null && !string.IsNullOrEmpty(cacheAtCompletion.telemetry_json),
+                "telemetry counters are cached when the night completes");
+            var savedTelemetry = cacheAtCompletion == null || string.IsNullOrEmpty(cacheAtCompletion.telemetry_json)
+                ? null
+                : JsonUtility.FromJson<RunTelemetryState>(cacheAtCompletion.telemetry_json);
+            Check(savedTelemetry != null && savedTelemetry.puzzle_solved == 1 &&
+                  savedTelemetry.investigations_done == 1,
+                "cached telemetry keeps solved/investigation counters (resume-safe)");
             Check(controller.Screen == RunScreen.Day, "screen stays Day while the completion modal is open");
             Check(controller.IsDayCompleteModalOpen, "completion modal opens on Completed");
             Check(controller.View != null && !controller.View.InputEnabled, "M1 input locked while modal is open");

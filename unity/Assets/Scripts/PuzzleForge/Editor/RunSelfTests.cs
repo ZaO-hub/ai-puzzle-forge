@@ -32,6 +32,7 @@ namespace PuzzleForge.Editor
                 TestMockEndings();
                 TestMockAbandonLives();
                 TestTelemetryMapping();
+                TestTelemetryResume();
                 TestTelemetryUiEvents();
                 TestCacheRoundTrip();
             }
@@ -147,6 +148,8 @@ namespace PuzzleForge.Editor
                               repeat.next != null && response.next != null &&
                               repeat.next.day == response.next.day,
                             "/complete is idempotent for the same (run_id, day)");
+                        Check(repeat.cycle == null && repeat.ending == null,
+                            "stored idempotent response keeps null cycle/ending on a normal day");
                     }
 
                     if (day == 5 || day == 10 || day == 15)
@@ -158,6 +161,10 @@ namespace PuzzleForge.Editor
                         Check(response.cycle != null && response.cycle.tier_curve.Length == 5,
                             "cycle tier_curve has 5 entries on day " + day);
                         Check(response.ending == null && response.next != null, "no ending after passed cycle " + day);
+                        var cycleRepeat = api.CompleteDay(run.run_id, day, metrics, "ok").GetAwaiter().GetResult();
+                        Check(cycleRepeat.cycle != null && cycleRepeat.cycle.passed &&
+                              cycleRepeat.ending == null && cycleRepeat.next != null,
+                            "stored idempotent cycle response restores cycle and null ending");
                     }
                     else if (day >= 16)
                     {
@@ -366,6 +373,52 @@ namespace PuzzleForge.Editor
                   abandoned.duration_seconds == 0f, "abandoned metrics have only the flag set");
         }
 
+        private static void TestTelemetryResume()
+        {
+            // Same-day resume must keep counts even though M1's SceneState restore
+            // does not replay events (a completed snapshot would otherwise score 55).
+            var script = SceneScriptLoader.LoadFromResources("night_scripts/night1");
+            var first = new RunTelemetry();
+            first.BeginDay("run_resume", 1, 1, script, null);
+            first.HandleSceneEvent(new SceneEvent { type = "hotspot_clicked", hotspot_id = "recess" });
+            first.HandleSceneEvent(new SceneEvent { type = "item_used", hotspot_id = "toolbox", item_id = "crowbar", correct = true });
+            first.HandleSceneEvent(new SceneEvent { type = "item_used", hotspot_id = "lamp", item_id = "matches", correct = true });
+            first.HandleSceneEvent(new SceneEvent { type = "mechanism_attempt", mechanism_id = "drawer_lock", correct = false, value = 1 });
+            first.HandleSceneEvent(new SceneEvent { type = "mechanism_solved", mechanism_id = "drawer_lock", correct = true, value = 2, seconds = 3f });
+            first.HandleSceneEvent(new SceneEvent { type = "hint_opened", value = 2 });
+            first.HandleSceneEvent(new SceneEvent { type = "day_completed", seconds = 42f });
+
+            var before = first.BuildMetrics();
+            Check(before.puzzle_solved == 1 && before.investigations_done == 1 && before.hint_levels_used == 2 &&
+                  before.wrong_attempts == 1 && before.item_interactions == 2,
+                "telemetry counts before export");
+
+            var stateJson = JsonUtility.ToJson(first.ExportState());
+            var state = JsonUtility.FromJson<RunTelemetryState>(stateJson);
+            Check(state != null && state.duration_captured, "telemetry state serialises duration_captured");
+            Check(state != null && Array.IndexOf(state.solved_mechanisms, "drawer_lock") >= 0,
+                "telemetry state stores solved mechanisms");
+            Check(state != null && Array.IndexOf(state.clicked_inspect, "recess") >= 0,
+                "telemetry state stores clicked inspect hotspots");
+
+            var second = new RunTelemetry();
+            second.BeginDay("run_resume", 1, 1, script, null);
+            second.ImportState(state);
+            var after = second.BuildMetrics();
+            Check(after.puzzle_total == before.puzzle_total && after.puzzle_solved == before.puzzle_solved,
+                "resume keeps puzzle totals/solved");
+            Check(after.hint_levels_used == before.hint_levels_used &&
+                  after.wrong_attempts == before.wrong_attempts &&
+                  after.item_interactions == before.item_interactions,
+                "resume keeps hint/wrong/item counters");
+            Check(after.investigations_total == before.investigations_total &&
+                  after.investigations_done == before.investigations_done,
+                "resume keeps investigation counters");
+            Check(Mathf.Abs(after.duration_seconds - before.duration_seconds) < 0.001f,
+                "resume keeps captured duration");
+            Check(second.Events.Count == 0, "importing telemetry emits no duplicate events");
+        }
+
         private static void TestTelemetryUiEvents()
         {
             var telemetry = new RunTelemetry();
@@ -450,6 +503,10 @@ namespace PuzzleForge.Editor
                     has_pending_completion = true,
                     pending_metrics_json = JsonUtility.ToJson(new DayMetrics { abandoned = true }),
                     pending_survey = "hard",
+                    telemetry_json = JsonUtility.ToJson(new RunTelemetryState
+                    {
+                        puzzle_solved = 1, investigations_done = 2, solved_mechanisms = new[] { "drawer_lock" }
+                    }),
                     ending_json = ""
                 };
                 RunCache.SaveRunId("run_cache");
@@ -465,6 +522,9 @@ namespace PuzzleForge.Editor
                       loadedPayload.script.script_id == script.script_id, "cache round-trip payload/script");
                 var snapshot = JsonUtility.FromJson<SceneState>(loaded.snapshot_json);
                 Check(snapshot != null && snapshot.selected_item == "screwdriver", "cache round-trip snapshot");
+                var telemetryState = JsonUtility.FromJson<RunTelemetryState>(loaded.telemetry_json);
+                Check(telemetryState != null && telemetryState.puzzle_solved == 1 &&
+                      telemetryState.investigations_done == 2, "cache round-trip telemetry counters");
 
                 RunCache.ClearAll();
                 Check(RunCache.Load() == null, "cache clear removes the file");

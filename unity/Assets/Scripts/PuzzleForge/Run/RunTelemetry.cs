@@ -17,6 +17,24 @@ namespace PuzzleForge.Run
     }
 
     /// <summary>
+    /// Serializable subset of the per-day counters. Cached with the day so resuming
+    /// the same day (including a completed snapshot) keeps the correct metrics.
+    /// </summary>
+    [Serializable]
+    public class RunTelemetryState
+    {
+        public float duration_seconds;
+        public bool duration_captured;
+        public int puzzle_solved;
+        public int hint_levels_used;
+        public int wrong_attempts;
+        public int item_interactions;
+        public int investigations_done;
+        public string[] solved_mechanisms = new string[0];
+        public string[] clicked_inspect = new string[0];
+    }
+
+    /// <summary>
     /// M2 telemetry: maps Stage M1 SceneEvents to contract §7 events, computes the
     /// daily metrics from the same stream, and forwards events to TelemetryBuffer
     /// (15s / 20-event batches, offline persistence) when a backend client exists.
@@ -41,6 +59,7 @@ namespace PuzzleForge.Run
         private readonly Dictionary<string, string> _mechanismType = new Dictionary<string, string>();
 
         private DateTime _dayStartedAtUtc;
+        private float _elapsedBeforeResume;
         private bool _durationCaptured;
         private string _pendingAfterMechanismId;
         private DateTime _pendingSolvedAtUtc;
@@ -133,7 +152,74 @@ namespace PuzzleForge.Run
             }
 
             _dayStartedAtUtc = DateTime.UtcNow;
+            _elapsedBeforeResume = 0f;
             _durationCaptured = false;
+            _pendingAfterMechanismId = null;
+            _pendingSolvedAtUtc = DateTime.MinValue;
+        }
+
+        /// <summary>
+        /// Snapshot the counters for the save cache. Duration is the accumulated
+        /// active play time for this day (downtime between sessions is not counted).
+        /// </summary>
+        public RunTelemetryState ExportState()
+        {
+            return new RunTelemetryState
+            {
+                duration_seconds = _durationCaptured ? _metrics.duration_seconds : Round1(ElapsedSeconds()),
+                duration_captured = _durationCaptured,
+                puzzle_solved = _solved.Count,
+                hint_levels_used = _metrics.hint_levels_used,
+                wrong_attempts = _metrics.wrong_attempts,
+                item_interactions = _metrics.item_interactions,
+                investigations_done = _clickedInspect.Count,
+                solved_mechanisms = new List<string>(_solved).ToArray(),
+                clicked_inspect = new List<string>(_clickedInspect).ToArray()
+            };
+        }
+
+        /// <summary>
+        /// Restore counters after BeginDay when the same day is resumed from cache.
+        /// Does not emit any events; M1's SceneState restore is separate.
+        /// </summary>
+        public void ImportState(RunTelemetryState state)
+        {
+            if (state == null)
+            {
+                return;
+            }
+            _dayStartedAtUtc = DateTime.UtcNow;
+            _elapsedBeforeResume = Math.Max(0f, state.duration_seconds);
+            _durationCaptured = state.duration_captured;
+            _metrics.duration_seconds = state.duration_captured ? state.duration_seconds : 0f;
+            _metrics.hint_levels_used = state.hint_levels_used;
+            _metrics.wrong_attempts = state.wrong_attempts;
+            _metrics.item_interactions = state.item_interactions;
+
+            _solved.Clear();
+            if (state.solved_mechanisms != null)
+            {
+                for (var i = 0; i < state.solved_mechanisms.Length; i++)
+                {
+                    if (!string.IsNullOrEmpty(state.solved_mechanisms[i]))
+                    {
+                        _solved.Add(state.solved_mechanisms[i]);
+                    }
+                }
+            }
+            _metrics.puzzle_solved = _solved.Count;
+
+            _clickedInspect.Clear();
+            if (state.clicked_inspect != null)
+            {
+                for (var i = 0; i < state.clicked_inspect.Length; i++)
+                {
+                    if (!string.IsNullOrEmpty(state.clicked_inspect[i]))
+                    {
+                        _clickedInspect.Add(state.clicked_inspect[i]);
+                    }
+                }
+            }
             _pendingAfterMechanismId = null;
             _pendingSolvedAtUtc = DateTime.MinValue;
         }
@@ -303,7 +389,7 @@ namespace PuzzleForge.Run
                 case "day_completed":
                 {
                     _durationCaptured = true;
-                    _metrics.duration_seconds = Round1((float)(DateTime.UtcNow - _dayStartedAtUtc).TotalSeconds);
+                    _metrics.duration_seconds = Round1(ElapsedSeconds());
                     // The public day_completed event (score/lives) is emitted after
                     // /complete returns; see TrackDayCompleted.
                     break;
@@ -319,7 +405,7 @@ namespace PuzzleForge.Run
             {
                 duration_seconds = _durationCaptured
                     ? _metrics.duration_seconds
-                    : Round1((float)(DateTime.UtcNow - _dayStartedAtUtc).TotalSeconds),
+                    : Round1(ElapsedSeconds()),
                 puzzle_total = _metrics.puzzle_total,
                 puzzle_solved = _solved.Count,
                 hint_levels_used = _metrics.hint_levels_used,
@@ -395,6 +481,12 @@ namespace PuzzleForge.Run
                 }
             }
             return count;
+        }
+
+        private float ElapsedSeconds()
+        {
+            var elapsed = _elapsedBeforeResume + (float)(DateTime.UtcNow - _dayStartedAtUtc).TotalSeconds;
+            return elapsed < 0f ? 0f : elapsed;
         }
 
         private static float Round1(float value)
