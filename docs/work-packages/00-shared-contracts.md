@@ -171,7 +171,7 @@ I (investig.)  = investigations_total == 0 ? 1 : investigations_done / investiga
 }
 ```
 
-- `cycle` 非空仅在第 5/10/15 天结束：`{"cycle":1,"scores":[...],"average":72.1,"threshold":60,"passed":true,"tier_curve":[1,2,2,3,3]}`。
+- `cycle` 非空仅在第 5/10/15 天结束：`{"cycle":1,"scores":[...],"average":72.1,"threshold":60,"passed":true,"tier_curve":[1,2,2,3,3],"summary_text":"..."}`；`summary_text` 可选（服务端点评，M2 仅展示，可为空/省略）。
 - `ending` 非空时（周期未通过 / 灯油归零）：`{"ending_id":"end_1","title":"灯灭","text":"...","cycles_passed":0,"day":5}`；此时 `next = null`、`run.status = ended`。
 - 第 16 天起 `cycle` 恒为 `null`。
 - `abandon`：客户端调用 `POST .../complete` 时置 `metrics.abandoned=true` 且 `puzzle_solved=0` 等；服务端按 `DayScore=0`、灯油 −1 处理（或由 M2 直接调 `/abandon`，两者等价）。**M3 需实现该幂等语义**。

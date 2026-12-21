@@ -1,0 +1,7 @@
+{
+  "mode": "auto",
+  "script_resources": [
+    "night_scripts/night1",
+    "night_scripts/example_multirooms"
+  ]
+}

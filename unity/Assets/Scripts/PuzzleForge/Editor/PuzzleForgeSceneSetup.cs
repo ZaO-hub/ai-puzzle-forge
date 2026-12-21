@@ -9,6 +9,7 @@ using UnityEngine.UI;
 
 using PuzzleForge.Core;
 using PuzzleForge.Night;
+using PuzzleForge.Run;
 using PuzzleForge.Runtime;
 using PuzzleForge.Telemetry;
 using PuzzleForge.UI;
@@ -28,6 +29,7 @@ namespace PuzzleForge.Editor
         private const string ConfigPath = "Assets/PuzzleForge/ApiConfig.asset";
         private const string ScenePath = "Assets/Scenes/Main.unity";
         private const string NightScenePath = "Assets/Scenes/Night1.unity";
+        private const string RunScenePath = "Assets/Scenes/Run.unity";
 
         private static readonly Color Bg = new Color(0.07f, 0.09f, 0.13f, 1f);
         private static readonly Color PanelBg = new Color(0f, 0f, 0f, 0.85f);
@@ -47,6 +49,54 @@ namespace PuzzleForge.Editor
         public static void BuildNightSceneMenu()
         {
             BuildNightScene();
+        }
+
+        [MenuItem("PuzzleForge/Setup Run Scene")]
+        public static void BuildRunSceneMenu()
+        {
+            BuildRunScene();
+        }
+
+        /// <summary>
+        /// M2 run loop entry: RunSceneBootstrap builds all M2 UI at runtime and uses
+        /// MockRunApi by default. Uncheck Use Mock + assign Api Config to switch to M3.
+        /// </summary>
+        public static void BuildRunScene()
+        {
+            var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            scene.name = "Run";
+
+            CreateCamera();
+            new GameObject("EventSystem", typeof(EventSystem), typeof(StandaloneInputModule));
+
+            var config = EnsureConfig();
+            var client = new GameObject("PuzzleForgeClient").AddComponent<PuzzleForgeClient>();
+            SetRef(client, "config", config);
+            var telemetry = new GameObject("TelemetryBuffer").AddComponent<TelemetryBuffer>();
+            SetRef(telemetry, "client", client);
+
+            var bootstrap = new GameObject("RunScene", typeof(RunSceneBootstrap))
+                .GetComponent<RunSceneBootstrap>();
+            var so = new SerializedObject(bootstrap);
+            so.FindProperty("useMock").boolValue = true;
+            so.FindProperty("playerId").stringValue = config.playerId;
+            so.FindProperty("apiConfig").objectReferenceValue = config;
+            so.FindProperty("mockConfigResource").stringValue = "run_mock/mock_config";
+            so.FindProperty("mockOutcome").stringValue = "";
+            so.ApplyModifiedPropertiesWithoutUndo();
+
+            EnsureFolder("Assets/Scenes");
+            EditorSceneManager.SaveScene(scene, RunScenePath);
+
+            var scenes = new List<EditorBuildSettingsScene>(EditorBuildSettings.scenes);
+            if (!scenes.Exists(s => s.path == RunScenePath))
+            {
+                scenes.Insert(0, new EditorBuildSettingsScene(RunScenePath, true));
+            }
+            EditorBuildSettings.scenes = scenes.ToArray();
+            AssetDatabase.SaveAssets();
+            Debug.Log("[PuzzleForge] run scene saved to " + RunScenePath +
+                      " — open it and press Play (Mock mode by default).");
         }
 
         /// <summary>

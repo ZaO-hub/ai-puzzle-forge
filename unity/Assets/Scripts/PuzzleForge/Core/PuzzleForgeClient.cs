@@ -116,6 +116,16 @@ namespace PuzzleForge.Core
         public Task<string> PostRaw(string path, string json, CancellationToken ct = default)
             => SendAsync("POST", path, json, ct);
 
+        /// <summary>Raw GET for callers that parse the response themselves (e.g. HttpRunApi).</summary>
+        public Task<string> GetRaw(string path, CancellationToken ct = default)
+            => SendAsync("GET", path, null, ct);
+
+        /// <summary>Allow runtime-created clients (Run scene) to receive their config in code.</summary>
+        public void SetConfig(ApiConfig value)
+        {
+            config = value;
+        }
+
         // ------------------------------------------------------------- internals
         private Task<T> GetAsync<T>(string path, CancellationToken ct)
             => SendAndParse<T>("GET", path, null, ct);

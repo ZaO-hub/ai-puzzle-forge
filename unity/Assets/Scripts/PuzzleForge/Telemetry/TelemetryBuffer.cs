@@ -46,6 +46,50 @@ namespace PuzzleForge.Telemetry
             }
         }
 
+        /// <summary>Allow runtime-created buffers (Run scene) to receive their client in code.</summary>
+        public void BindClient(PuzzleForgeClient value)
+        {
+            client = value;
+        }
+
+        /// <summary>
+        /// Track a Run-loop event (contract §7). run_id / day / cycle are top-level
+        /// optional fields; payload is a pre-built JSON object string.
+        /// </summary>
+        public void TrackRunEvent(string name, string runId, int day, int cycle, string payloadJson)
+        {
+            if (string.IsNullOrEmpty(name))
+            {
+                return;
+            }
+            var builder = new StringBuilder(320);
+            builder.Append('{');
+            builder.Append("\"name\":\"").Append(JsonEscape(name)).Append("\",");
+            builder.Append("\"player_id\":\"").Append(JsonEscape(_playerId)).Append("\",");
+            if (!string.IsNullOrEmpty(runId))
+            {
+                builder.Append("\"run_id\":\"").Append(JsonEscape(runId)).Append("\",");
+            }
+            if (day > 0)
+            {
+                builder.Append("\"day\":").Append(day).Append(',');
+            }
+            if (cycle > 0)
+            {
+                builder.Append("\"cycle\":").Append(cycle).Append(',');
+            }
+            builder.Append("\"payload\":").Append(string.IsNullOrEmpty(payloadJson) ? "{}" : payloadJson);
+            builder.Append('}');
+
+            _pending.Add(builder.ToString());
+            Trim();
+            PersistPending();
+            if (_pending.Count >= maxBatchSize && client != null && isActiveAndEnabled)
+            {
+                StartCoroutine(Flush());
+            }
+        }
+
         private void OnEnable()
         {
             if (_loop == null)
