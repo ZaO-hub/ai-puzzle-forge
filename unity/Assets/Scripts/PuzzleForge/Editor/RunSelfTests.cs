@@ -89,9 +89,38 @@ namespace PuzzleForge.Editor
             Check(Mathf.Abs(components.hint - 0.7f) < 0.001f, "H = 1 - 0.15*2");
             Check(Mathf.Abs(components.mistake - 0.84f) < 0.001f, "M = 1 - 0.08*2");
             Check(Mathf.Abs(components.investigation - (1f / 3f)) < 0.001f, "I = done/total");
-            var expected = 100f * (0.35f * 0.5f + 0.25f * 0.75f + 0.15f * 0.7f + 0.15f * 0.84f + 0.10f * (1f / 3f));
+            var expected = 100f * (0.45f * 0.5f + 0.25f * 0.75f + 0.15f * 0.7f + 0.05f * 0.84f + 0.10f * (1f / 3f));
             Check(Mathf.Abs(score - (float)Math.Round(expected, 1)) < 0.001f,
                 "mixed score follows formula, got " + score + " expected " + expected);
+
+            // Lock the agreed weights: C 45% / T 25% / H 15% / M 5% / I 10%.
+            var noCompletion = new DayMetrics
+            {
+                duration_seconds = 300f,
+                puzzle_total = 1,
+                puzzle_solved = 0,
+                hint_levels_used = 0,
+                wrong_attempts = 0,
+                investigations_total = 1,
+                investigations_done = 0
+            };
+            var noCompletionScore = MockRunApi.ComputeScore(noCompletion, 300, out components);
+            Check(Mathf.Abs(noCompletionScore - 45f) < 0.001f,
+                "C=0 (I=0) with all other components 1 scores 45, got " + noCompletionScore);
+
+            var oneMistake = new DayMetrics
+            {
+                duration_seconds = 300f,
+                puzzle_total = 1,
+                puzzle_solved = 1,
+                hint_levels_used = 0,
+                wrong_attempts = 1,
+                investigations_total = 1,
+                investigations_done = 1
+            };
+            var oneMistakeScore = MockRunApi.ComputeScore(oneMistake, 300, out components);
+            Check(Mathf.Abs(oneMistakeScore - 99.6f) < 0.001f,
+                "one wrong attempt costs 0.4 points (5% weight * 8%), got " + oneMistakeScore);
 
             var abandoned = new DayMetrics { abandoned = true, puzzle_total = 1, puzzle_solved = 1 };
             score = MockRunApi.ComputeScore(abandoned, 300, out components);

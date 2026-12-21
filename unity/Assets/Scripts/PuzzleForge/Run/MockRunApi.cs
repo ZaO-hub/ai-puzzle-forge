@@ -313,8 +313,8 @@ namespace PuzzleForge.Run
             components.mistake = mistake;
             components.investigation = investigation;
 
-            var raw = 100f * (0.35f * completion + 0.25f * speed + 0.15f * hint +
-                              0.15f * mistake + 0.10f * investigation);
+            var raw = 100f * (0.45f * completion + 0.25f * speed + 0.15f * hint +
+                              0.05f * mistake + 0.10f * investigation);
             return (float)Math.Round(raw, 1, MidpointRounding.AwayFromZero);
         }
 

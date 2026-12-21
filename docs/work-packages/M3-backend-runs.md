@@ -101,7 +101,7 @@ T = clamp(1 - max(0, duration - expected) / (2*expected), 0, 1)
 H = clamp(1 - 0.15*hint_levels_used, 0.3, 1)
 M = clamp(1 - 0.08*wrong_attempts, 0.3, 1)
 I = investigations_total == 0 ? 1 : investigations_done / investigations_total
-score = round(100*(0.35*C + 0.25*T + 0.15*H + 0.15*M + 0.10*I), 1)
+score = round(100*(0.45*C + 0.25*T + 0.15*H + 0.05*M + 0.10*I), 1)
 lives_before = run.lives
 if body.abandoned: score = 0.0
 lives_delta = -1 if (body.abandoned or score < 50) else 0
