@@ -200,12 +200,166 @@ class RecommendationResponse(BaseModel):
     items: list[Recommendation]
 
 
+# --------------------------------------------------------------------- runs
+class RunCreateRequest(StrictModel):
+    player_id: str = Field(min_length=1, max_length=64)
+
+
+class RunStateResponse(BaseModel):
+    run_id: str
+    player_id: str
+    status: Literal["active", "ended"]
+    ending_id: str | None = None
+    day: int
+    cycle: int
+    lives: int
+    tier: int
+    skill_rating: float
+    cycle_scores: list[float] = Field(default_factory=list)
+    tier_curve: list[int] = Field(default_factory=list)
+    created_at: datetime
+    updated_at: datetime
+
+
+class DayPayloadResponse(BaseModel):
+    run_id: str
+    day: int
+    cycle: int
+    tier: int
+    script: dict[str, Any]
+    already_completed: bool = False
+
+
+class DayMetricsIn(StrictModel):
+    duration_seconds: float = Field(default=0.0, ge=0, le=86400)
+    puzzle_total: int = Field(default=0, ge=0, le=1000)
+    puzzle_solved: int = Field(default=0, ge=0, le=1000)
+    hint_levels_used: int = Field(default=0, ge=0, le=3)
+    wrong_attempts: int = Field(default=0, ge=0, le=10000)
+    item_interactions: int = Field(default=0, ge=0, le=100000)
+    investigations_total: int = Field(default=0, ge=0, le=1000)
+    investigations_done: int = Field(default=0, ge=0, le=1000)
+    abandoned: bool = False
+
+
+class DayCompleteRequest(StrictModel):
+    metrics: DayMetricsIn = Field(default_factory=DayMetricsIn)
+    survey: Literal["easy", "ok", "hard"] | None = None
+
+
+class DayComponentsResponse(BaseModel):
+    completion: float
+    speed: float
+    hint: float
+    mistake: float
+    investigation: float
+
+
+class DayResultResponse(BaseModel):
+    day: int
+    score: float
+    components: DayComponentsResponse
+    lives_before: int
+    lives_after: int
+    lives_delta: int
+    tier: int
+    next_tier: int
+    survey: str | None = None
+
+
+class CycleResultResponse(BaseModel):
+    cycle: int
+    scores: list[float]
+    average: float
+    threshold: float = 60.0
+    passed: bool
+    tier_curve: list[int]
+    summary_text: str | None = None
+
+
+class EndingResponse(BaseModel):
+    ending_id: str
+    title: str
+    text: str
+    cycles_passed: int
+    day: int
+
+
+class NextDayResponse(BaseModel):
+    day: int
+    cycle: int
+
+
+class DayCompleteResponse(BaseModel):
+    day_result: DayResultResponse
+    cycle: CycleResultResponse | None = None
+    ending: EndingResponse | None = None
+    next: NextDayResponse | None = None
+
+
+class RunDayPoint(BaseModel):
+    day: int
+    score: float
+    tier: int
+    lives: int
+    survey: str | None = None
+
+
+class RunAnalyticsResponse(BaseModel):
+    run_id: str
+    player_id: str
+    status: str
+    ending_id: str | None = None
+    days: list[RunDayPoint] = Field(default_factory=list)
+    cycle_scores: list[CycleResultResponse] = Field(default_factory=list)
+
+
+# ------------------------------------------------------------------- admin
+class NightScriptImportRequest(StrictModel):
+    scripts: list[dict[str, Any]] = Field(min_length=1, max_length=500)
+
+
+class NightScriptImportError(BaseModel):
+    index: int
+    script_id: str | None = None
+    message: str
+
+
+class NightScriptImportResponse(BaseModel):
+    imported: int
+    updated: int
+    rejected: int
+    errors: list[NightScriptImportError] = Field(default_factory=list)
+
+
+class NightScriptPublic(BaseModel):
+    script_id: str
+    template_id: str = ""
+    tier: int
+    cycle_min: int = 1
+    cycle_max: int = 4
+    status: str = "active"
+    source: str = "manual"
+    model: str | None = None
+    created_at: datetime
+    updated_at: datetime | None = None
+    script: dict[str, Any]
+
+
+class NightScriptListResponse(BaseModel):
+    total: int
+    items: list[NightScriptPublic]
+
+
 # ----------------------------------------------------------------- telemetry
 class EventIn(LooseModel):
     name: str = Field(max_length=64, description="Empty names are rejected per-event, not as a batch")
     player_id: str | None = Field(default=None, max_length=64)
     session_id: str | None = Field(default=None, max_length=64)
     puzzle_id: str | None = Field(default=None, max_length=64)
+    run_id: str | None = Field(default=None, max_length=64)
+    day: int | None = Field(default=None, ge=1)
+    cycle: int | None = Field(default=None, ge=1, le=100)
     payload: dict[str, Any] = Field(default_factory=dict)
     client_ts: datetime | None = None
 
@@ -242,6 +396,13 @@ class OverviewResponse(BaseModel):
     p95_latency_ms: float
     daily: list[DailyPoint]
     top_tags: list[dict[str, Any]]
+    runs_active: int = 0
+    runs_ended: int = 0
+    ending_distribution: dict[str, int] = Field(
+        default_factory=lambda: {"end_1": 0, "end_2": 0, "end_3": 0, "end_4": 0}
+    )
+    cycle_pass_rate: float = 0.0
+    avg_days_per_run: float = 0.0
 
 
 class PuzzleAnalyticsResponse(BaseModel):

@@ -2,12 +2,19 @@
 
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Query
 
 from ..container import Container
 from ..deps import get_container, require
 from ..errors import NotFound
-from ..schemas import ApiKeyCreated, ApiKeyCreateRequest, ApiKeyPublic
+from ..schemas import (
+    ApiKeyCreated,
+    ApiKeyCreateRequest,
+    ApiKeyPublic,
+    NightScriptImportRequest,
+    NightScriptImportResponse,
+    NightScriptListResponse,
+)
 from ..security import Principal
 
 router = APIRouter(prefix="/v1/admin", tags=["admin"])
@@ -65,3 +72,30 @@ def revoke_key(
 ) -> None:
     if not container.auth.revoke(key_id):
         raise NotFound(f"key {key_id} not found")
+
+
+@router.post(
+    "/night-scripts",
+    response_model=NightScriptImportResponse,
+    summary="Import/update SceneScript v1 night scripts (batch)",
+)
+def import_night_scripts(
+    payload: NightScriptImportRequest,
+    container: Container = Depends(get_container),
+    _: Principal = Depends(require("admin")),
+) -> NightScriptImportResponse:
+    return container.runs.import_night_scripts(payload.scripts)
+
+
+@router.get(
+    "/night-scripts",
+    response_model=NightScriptListResponse,
+    summary="List imported night scripts (admin view includes answers)",
+)
+def list_night_scripts(
+    tier: int | None = Query(default=None, ge=1, le=6),
+    status: str | None = Query(default=None),
+    container: Container = Depends(get_container),
+    _: Principal = Depends(require("admin")),
+) -> NightScriptListResponse:
+    return container.runs.list_night_scripts(tier=tier, status=status)

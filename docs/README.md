@@ -16,6 +16,7 @@
 | WP | [工作包索引](work-packages/README.md) | 6 个可独立分派的工作包：M1 场景引擎 / M2 周目循环 / M3 后端 / M4 AI 生成 / M5 内容 / M6 实时沙盒 | 各工作区、承包方 |
 | WP-0 | [共享契约](work-packages/00-shared-contracts.md) | SceneScript v1、Run API、事件字典、评分/结局规则、TemplateSpec | 所有开发工作区 |
 | WP-H | [M1 → M2 交接](work-packages/M1-to-M2-handoff.md) | SceneScript 运行时接口、事件→埋点映射、metrics 口径与 M2 接入示例 | M2、集成方 |
+| WP-M3 | [M3 后端实现报告](work-packages/M3-backend-report.md) | Run API、评分/自适应/结局、night_scripts 导入与 curl 联调示例 | 后端、客户端、集成方 |
 
 ## 阅读路径
 

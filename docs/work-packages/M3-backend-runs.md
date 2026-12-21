@@ -219,13 +219,15 @@ compute_next_tier(S, current_tier, next_day, survey):
 
 ## 8. Definition of Done
 
-- [ ] 00 §5 全部接口可用，字段与契约一致；`pytest -q` 全绿
-- [ ] 四结局在 API 层可复现（测试覆盖）
-- [ ] 幂等、边界（day 15→16、abandon、灯油 0）覆盖
-- [ ] 埋点扩展与统计扩展完成
-- [ ] 内容为空/脚本缺省时的降级与报错清晰
-- [ ] CLI/文档：如何导入 `night_scripts`、如何跑一个最小周目（curl）
-- [ ] 提交说明引用 M3
+- [x] 00 §5 全部接口可用，字段与契约一致；`pytest -q` 全绿
+- [x] 四结局在 API 层可复现（测试覆盖）
+- [x] 幂等、边界（day 15→16、abandon、灯油 0）覆盖
+- [x] 埋点扩展与统计扩展完成
+- [x] 内容为空/脚本缺省时的降级与报错清晰
+- [x] CLI/文档：如何导入 `night_scripts`、如何跑一个最小周目（curl）
+- [x] 提交说明引用 M3
+
+> 实现与验证记录见 [`M3-backend-report.md`](M3-backend-report.md)。
 
 ---
 

@@ -109,6 +109,10 @@ I (investig.)  = investigations_total == 0 ? 1 : investigations_done / investiga
 
 `status ∈ {active, ended}`；`ending_id ∈ {null, end_1, end_2, end_3, end_4}`。
 
+> `cycle_scores` 为已结算周期的平均分数组（数字），例如 `[72.1]`，与 M2 `RunState.cycle_scores` 对齐。
+> 完整周期明细（5 天分数、`tier_curve`、`passed`、`summary_text`）在 `/complete` 的 `cycle` 字段与
+> `GET /v1/analytics/runs/{run_id}` 中返回。
+
 ### 5.2 取当日内容
 
 `GET /v1/runs/{run_id}/days/{day}` → 200 `DayPayload`；day 必须等于 `RunState.day`（否则 409）。

@@ -19,6 +19,9 @@
 >
 > M2 的 Mock 15 天循环验证、覆盖范围与已知边界见
 > [M2 · Mock 15 天周目验证报告](M2-mock-15day-report.md)。
+>
+> M3 的 Run API、评分/自适应/结局实现与联调方式见
+> [M3 · 后端实现报告](M3-backend-report.md)。
 
 ## 协作约定
 

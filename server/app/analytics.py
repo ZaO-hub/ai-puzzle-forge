@@ -63,6 +63,9 @@ class AnalyticsService:
                     "player_id": event.player_id,
                     "session_id": event.session_id,
                     "puzzle_id": event.puzzle_id,
+                    "run_id": event.run_id,
+                    "day": event.day,
+                    "cycle": event.cycle,
                     "payload": event.payload,
                     "client_ts": event.client_ts,
                     "server_ts": now,
@@ -83,6 +86,22 @@ class AnalyticsService:
         players = {a["player_id"] for a in attempts if a.get("player_id")}
         usage = self._llm.usage_summary()
 
+        runs = self._store.find("runs")
+        run_days = self._store.find("run_days")
+        ending_distribution = {f"end_{i}": 0 for i in range(1, 5)}
+        for run in runs:
+            if run.get("status") == "ended" and run.get("ending_id") in ending_distribution:
+                ending_distribution[run["ending_id"]] += 1
+        cycle_results = [
+            item
+            for run in runs
+            for item in (run.get("cycle_scores") or [])
+            if isinstance(item, dict)
+        ]
+        passed_cycles = sum(1 for item in cycle_results if item.get("passed"))
+        cycle_pass_rate = round(passed_cycles / len(cycle_results), 3) if cycle_results else 0.0
+        avg_days_per_run = round(len(run_days) / len(runs), 1) if runs else 0.0
+
         return OverviewResponse(
             generated_puzzles=len(puzzles),
             active_puzzles=sum(1 for p in puzzles if p.get("status") == "active"),
@@ -101,6 +120,11 @@ class AnalyticsService:
             p95_latency_ms=float(self._p95_latency()),
             daily=self._daily(days),
             top_tags=self._top_tags(attempts, puzzles),
+            runs_active=sum(1 for r in runs if r.get("status") == "active"),
+            runs_ended=sum(1 for r in runs if r.get("status") == "ended"),
+            ending_distribution=ending_distribution,
+            cycle_pass_rate=cycle_pass_rate,
+            avg_days_per_run=avg_days_per_run,
         )
 
     def _daily(self, days: int) -> list[DailyPoint]:

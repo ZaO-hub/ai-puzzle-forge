@@ -3,6 +3,7 @@
     python -m app.cli serve --port 8077
     python -m app.cli issue-key --name unity-client --role unity-client
     python -m app.cli seed --count 12
+    python -m app.cli seed-night-scripts --dir ../unity/Assets/Resources/night_scripts
     python -m app.cli keys
     python -m app.cli info
 """
@@ -12,8 +13,9 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+from pathlib import Path
 
-from .config import get_settings
+from .config import REPO_ROOT, get_settings
 from .container import build_container
 from .security import ALL_SCOPES, ROLE_PRESETS
 
@@ -65,6 +67,29 @@ def cmd_seed(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_seed_night_scripts(args: argparse.Namespace) -> int:
+    container = _container()
+    target = Path(args.dir) if args.dir else REPO_ROOT / "unity" / "Assets" / "Resources" / "night_scripts"
+    if not target.exists():
+        print(f"error: directory not found: {target}", file=sys.stderr)
+        return 2
+    items: list[dict] = []
+    files = sorted(target.glob("*.json")) if target.is_dir() else [target]
+    for file in files:
+        try:
+            data = json.loads(file.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError) as exc:
+            print(f"error: could not read {file}: {exc}", file=sys.stderr)
+            return 2
+        if isinstance(data, list):
+            items.extend(item for item in data if isinstance(item, dict))
+        elif isinstance(data, dict):
+            items.append(data)
+    result = container.runs.import_night_scripts(items)
+    print(result.model_dump_json(indent=2))
+    return 1 if result.rejected else 0
+
+
 def cmd_keys(_: argparse.Namespace) -> int:
     container = _container()
     rows = container.auth.list_keys()
@@ -101,6 +126,8 @@ def cmd_info(_: argparse.Namespace) -> int:
                 "puzzles": container.store.count("puzzles"),
                 "players": container.store.count("players"),
                 "sessions": container.store.count("sessions"),
+                "runs": container.store.count("runs"),
+                "night_scripts": container.store.count("night_scripts"),
                 "roles": {role: list(scopes) for role, scopes in ROLE_PRESETS.items()},
                 "scopes": list(ALL_SCOPES),
             },
@@ -130,6 +157,10 @@ def build_parser() -> argparse.ArgumentParser:
     seed = sub.add_parser("seed", help="generate demo puzzles")
     seed.add_argument("--count", type=int, default=12)
     seed.set_defaults(func=cmd_seed)
+
+    seed_scripts = sub.add_parser("seed-night-scripts", help="import SceneScript v1 JSON files")
+    seed_scripts.add_argument("--dir", default=None, help="directory or JSON file to import")
+    seed_scripts.set_defaults(func=cmd_seed_night_scripts)
 
     keys = sub.add_parser("keys", help="list API keys")
     keys.set_defaults(func=cmd_keys)

@@ -6,7 +6,12 @@ from fastapi import APIRouter, Depends, Query
 
 from ..container import Container
 from ..deps import get_container, require
-from ..schemas import CalibrationResponse, OverviewResponse, PuzzleAnalyticsResponse
+from ..schemas import (
+    CalibrationResponse,
+    OverviewResponse,
+    PuzzleAnalyticsResponse,
+    RunAnalyticsResponse,
+)
 from ..security import Principal
 
 router = APIRouter(prefix="/v1/analytics", tags=["analytics"])
@@ -32,6 +37,19 @@ def puzzle_analytics(
     _: Principal = Depends(require("analytics:read")),
 ) -> PuzzleAnalyticsResponse:
     return container.analytics.puzzle_report(puzzle_id)
+
+
+@router.get(
+    "/runs/{run_id}",
+    response_model=RunAnalyticsResponse,
+    summary="Single-run score/tier/lives curve",
+)
+def run_analytics(
+    run_id: str,
+    container: Container = Depends(get_container),
+    _: Principal = Depends(require("analytics:read")),
+) -> RunAnalyticsResponse:
+    return container.runs.run_report(run_id)
 
 
 @router.get(

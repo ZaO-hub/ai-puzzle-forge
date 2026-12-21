@@ -18,7 +18,7 @@ from fastapi.responses import JSONResponse
 from .config import Settings, get_settings
 from .container import Container, build_container
 from .errors import AppError, RateLimited
-from .routes import admin, analytics, players, puzzles, sessions, system
+from .routes import admin, analytics, players, puzzles, runs, sessions, system
 
 log = logging.getLogger("puzzleforge")
 
@@ -104,6 +104,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @asynccontextmanager
     async def lifespan(app: FastAPI):
         seed_demo_keys(container)
+        container.runs.ensure_default_endings()
         if settings.seed_puzzles and container.store.count("puzzles") == 0:
             from .seed import seed_puzzles
 
@@ -221,6 +222,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(system.router)
     app.include_router(puzzles.router)
     app.include_router(sessions.router)
+    app.include_router(runs.router)
     app.include_router(players.router)
     app.include_router(analytics.router)
     app.include_router(admin.router)

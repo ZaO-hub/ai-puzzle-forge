@@ -10,6 +10,7 @@ from .generator import PuzzleGenerator
 from .llm import LLMGateway
 from .players import PlayerService
 from .recommend import Recommender
+from .runs.service import RunService
 from .security import ApiKeyService, RateLimiter
 from .sessions import SessionService
 from .storage import Store, build_store
@@ -27,6 +28,7 @@ class Container:
     recommender: Recommender
     sessions: SessionService
     analytics: AnalyticsService
+    runs: RunService
 
 
 def build_container(settings: Settings) -> Container:
@@ -48,4 +50,5 @@ def build_container(settings: Settings) -> Container:
         recommender=recommender,
         sessions=sessions,
         analytics=analytics,
+        runs=RunService(settings, store),
     )
