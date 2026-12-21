@@ -16,6 +16,9 @@
 
 > M1 已于 2026-12-21 验收，SceneScript 运行时已冻结并移交 M2：
 > [M1 → M2 交接文档](M1-to-M2-handoff.md)。
+>
+> M2 的 Mock 15 天循环验证、覆盖范围与已知边界见
+> [M2 · Mock 15 天周目验证报告](M2-mock-15day-report.md)。
 
 ## 协作约定
 
