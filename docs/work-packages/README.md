@@ -14,6 +14,9 @@
 | **M5** | [内容与数值（策划）](M5-content-balance.md) | 6 个房间模板、机关库、故事圣经、4 结局文案、难度表、试玩方案 | — | 1（与 M1 并行） |
 | **M6** | [AI 实时生成沙盒（独立实验）](M6-realtime-sandbox.md) | 沙盒场景 + 低成本实时生成 endpoint + 预算/指标/开关 | M1、M3 LLM 网关、M4 校验器（可选） | 4 |
 
+> M1 已于 2026-12-21 验收，SceneScript 运行时已冻结并移交 M2：
+> [M1 → M2 交接文档](M1-to-M2-handoff.md)。
+
 ## 协作约定
 
 - **契约先行**：`00-shared-contracts.md` 定义 SceneScript v1、Run API、事件字典、判定规则与数值公式。任何包要改契约，必须 bump `schema_version` 并通知其他包；不允许私自加字段名。
@@ -39,4 +42,5 @@
 ## 先做哪两个
 
 按你的确认，过完文档先做 **A = M1（场景引擎通用化）**，再做 **B = M2（周目循环）**。
-M1 验收后把 SceneScript 运行时交给 M2；M2 先用 Mock 数据跑通完整 15 天循环，再接 M3。
+M1 已验收并把 SceneScript 运行时交给 M2（见[交接文档](M1-to-M2-handoff.md)）；
+M2 先用 Mock 数据跑通完整 15 天循环，再接 M3。

@@ -50,8 +50,9 @@ namespace PuzzleForge.Editor
         }
 
         /// <summary>
-        /// P0 prototype scene: a single Night1Controller that builds the whole
-        /// silhouette scene and UI at runtime. No backend / API key needed.
+        /// Data-driven night scene: NightSceneBootstrap loads Resources/night_scripts/night1.json
+        /// and SceneView builds the whole silhouette scene and UI at runtime.
+        /// No backend / API key is needed for this local single-player scene.
         /// </summary>
         public static void BuildNightScene()
         {
@@ -60,7 +61,14 @@ namespace PuzzleForge.Editor
 
             CreateCamera();
             new GameObject("EventSystem", typeof(EventSystem), typeof(StandaloneInputModule));
-            new GameObject("Night1", typeof(Night1Controller));
+            var bootstrap = new GameObject("NightScene", typeof(NightSceneBootstrap)).GetComponent<NightSceneBootstrap>();
+            var bootstrapSo = new SerializedObject(bootstrap);
+            var pathProperty = bootstrapSo.FindProperty("scriptResourcePath");
+            if (pathProperty != null)
+            {
+                pathProperty.stringValue = "night_scripts/night1";
+                bootstrapSo.ApplyModifiedPropertiesWithoutUndo();
+            }
 
             EnsureFolder("Assets/Scenes");
             EditorSceneManager.SaveScene(scene, NightScenePath);
@@ -72,7 +80,8 @@ namespace PuzzleForge.Editor
             }
             EditorBuildSettings.scenes = scenes.ToArray();
             AssetDatabase.SaveAssets();
-            Debug.Log("[PuzzleForge] night 1 scene saved to " + NightScenePath + " — open it and press Play.");
+            Debug.Log("[PuzzleForge] night 1 scene saved to " + NightScenePath +
+                      " — open it and press Play. Script: Resources/night_scripts/night1.json");
         }
 
         public static void Build()

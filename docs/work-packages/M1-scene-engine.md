@@ -7,7 +7,10 @@
 | 依赖 | `00-shared-contracts.md`（SceneScript v1） |
 | 下游 | M2（周目/UI）、M4（生成脚本）、M6（沙盒） |
 | 预估 | 3–4 人日 / 约 250–400k 开发 token |
-| 现状起点 | `Assets/Scripts/PuzzleForge/Night/Night1Controller.cs`（硬编码原型）、`HotspotBehaviour.cs`、`UiSprites.cs`、`Assets/Scenes/Night1.unity` |
+| 现状起点 | `Assets/Scripts/PuzzleForge/Night/Night1Controller.cs`（硬编码原型，已移除）、`HotspotBehaviour.cs`、`UiSprites.cs`、`Assets/Scenes/Night1.unity` |
+
+> **状态（2026-12-21）：M1 已验收通过，SceneScript 运行时已冻结并移交给 M2。**
+> 交接文档见 [`M1-to-M2-handoff.md`](M1-to-M2-handoff.md)。
 
 ---
 
@@ -56,7 +59,7 @@
 
 - 新建 `SceneView`（可沿用 `Night1Controller` 的 Build 方法，但输入改为 SceneScript）：
   - 1920×1080 Canvas + CanvasScaler（已有）；背景 `UiSprites.VerticalGradient` + 房间剪影（按 `background` 枚举绘制：`lighthouse_hall` / `tool_room` / `tide_room` / `stairwell` / `power_room` / `signal_room`，程序化剪影占位）；
-  - 热点：按 `rect` 转 anchoredPosition；`visual.shape` 为 `rect`/`circle`/`glyph`，带 `color`/`rotation`/`glyph`；标签用深色描边；
+  - 热点：按 `rect` 转 anchoredPosition；`visual.shape` 为 `rect`/`circle`/`glyph`，带 `color`/`rotation`/`glyph`；标签用深色描边；支持 `visual.parts[]` 多部件程序化造型（含 `glow` 原语），`night1.json` 用其还原旧原型物体；
   - 悬停高亮/缩放（复用 `HotspotBehaviour`）；
   - 多房间：房间切换控件（页签或左右箭头），房间内状态共享；
   - 物品栏（最多 5 格）、消息栏、提示按钮（`narrative.hints` 三级）、开场弹层（`narrative.intro`）、记忆/结局弹层（`narrative.memory`/`outro`）。
@@ -112,13 +115,17 @@
 
 ## 5. Definition of Done
 
-- [ ] Unity 2022.3.6f1 batchmode 编译通过（0 error）
-- [ ] `Night1.unity` 直接 Play 可完整通关（撬棍→工具箱→螺丝刀→潮汐图→灯芯/便条→符号锁→煤油→灯→提灯→信号台）
-- [ ] 任意新 JSON 脚本无需改代码即可运行；示例可含多房间 + switch_sequence/slider
-- [ ] `SceneEvent` 覆盖全部交互类型；`Snapshot/Restore` 可用
-- [ ] 本地校验器对 `night1.json` 报告 0 错误；对坏脚本能定位问题
-- [ ] 代码中不再有"第一夜专用"的状态分支（`Night1Controller` 的硬编码逻辑移除）
-- [ ] 文档更新；提交说明引用 M1
+- [x] Unity 2022.3.6f1 batchmode 编译通过（0 error）
+- [x] `Night1.unity` 直接 Play 可完整通关（撬棍→工具箱→螺丝刀→潮汐图→灯芯/便条→符号锁→煤油→灯→提灯→信号台）
+- [x] 任意新 JSON 脚本无需改代码即可运行；示例可含多房间 + switch_sequence/slider
+- [x] `SceneEvent` 覆盖全部交互类型；`Snapshot/Restore` 可用
+- [x] 本地校验器对 `night1.json` 报告 0 错误；对坏脚本能定位问题
+- [x] 代码中不再有"第一夜专用"的状态分支（`Night1Controller` 的硬编码逻辑移除）
+- [x] 文档更新
+- [ ] 提交说明引用 M1（当前环境无 `git` CLI，未生成提交；由集成方提交时引用 M1 与交接文档）
+
+验收证据（2026-12-21）：编译 0 error；脚本校验 2 个文件 0 error / 0 warning；Runtime 自测 100 项、
+View 冒烟 32 项、Play Mode 第一夜全流程 28 项断言通过。日志见 `unity/Logs/m1-handoff-*.log`。
 
 ---
 
@@ -143,7 +150,14 @@
 
 ## 8. 给 M2 的交接说明
 
-- M2 只调 `NightSceneBootstrap`/`SceneRuntime` 的公开接口（`Load`、`OnEvent`、`Snapshot`、`Restore`、`Completed`），不直接改场景内部；
-- 事件映射见 00 §8，M2 负责把 `SceneEvent` 映射成埋点事件；
-- 记分/灯油/周期逻辑全部由 M3 计算，M1/M2 不实现；
-- 场景坐标/组件全部运行时创建，M2 的 HUD 用独立 Canvas（排序更高）叠在上面。
+- 正式交接文档：[`M1-to-M2-handoff.md`](M1-to-M2-handoff.md)（接口清单、事件→埋点映射、metrics 口径、快照/提示限制、集成示例）。
+- M2 的 `RunSceneBootstrap` 使用 `SceneRuntime` + `SceneView` 组合，不复用 `Night1.unity`；
+  `NightSceneBootstrap` 只服务单夜回归。
+- M2 只调 `SceneRuntime` / `SceneView` 的公开接口（`Load`、`OnEvent`、`Snapshot`、`Restore`、
+  `Completed`、`RequestHint` 等），不直接改场景内部。
+- 事件映射见 00 §8 与交接文档 §3；M2 负责把 `SceneEvent` 映射成埋点事件并汇总每日 metrics。
+- 记分/灯油/周期/结局全部以 M3（或 Mock）响应为准，M1/M2 不自行计算。
+- M2 的 HUD 用独立 Canvas（`sortingOrder = 10`）叠在 M1 Canvas（`sortingOrder = 0`）之上；
+  弹层打开时调 `SceneView.SetInputEnabled(false)`；由 M2 接管提示/放弃时调
+  `SceneView.SetBottomActionButtonsVisible(false)`，避免 M1 本地重开绕过 RunController；
+  M2 使用自己的 DaySummary 时调 `SceneView.SetNarrativeEndingEnabled(false)` 禁用 M1 自动结局弹层。

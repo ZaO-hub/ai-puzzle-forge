@@ -304,8 +304,9 @@ I (investig.)  = investigations_total == 0 ? 1 : investigations_done / investiga
 | Hotspot | `kind` | `pickup` / `use_target` / `mechanism` / `inspect` / `goal` |
 | | `rect` | 归一化 `[x, y, w, h]`，原点**左上**，x 向右、y 向下，基于 1920×1080 场景区（0..1） |
 | | `requires` / `forbids` | 可见性条件（requires 全部为真且 forbids 全部为假才显示/可点） |
-| | `visual` | 可选：`{shape:"rect|circle|glyph", color:"#RRGGBB", rotation, glyph, glyph_size}`，缺省由 M1 渲染默认形状 |
+| | `visual` | 可选：`{shape:"rect|circle|glyph|glow", color:"#RRGGBB(AA)", rotation, glyph, glyph_size}`，缺省由 M1 渲染默认形状；也可用 `parts[]` 做多部件程序化造型（见下） |
 | | `rules` | 仅 `use_target`：按顺序匹配第一条 `requires/forbids/accepts` 全部满足的规则；无匹配时：有选中道具→`reject_message`，无选中道具→`message` |
+| | `visual.parts[]` | 可选扩展，单热点多部件程序化造型。字段：`shape`（`rect/circle/glyph/glow`）、`color`、`rotation`、`glyph`、`glyph_size`、`offset:[x,y]`、`size:[w,h]`。`offset/size` 为 1920×1080 参考像素，相对热点 `rect` 中心；数组顺序即绘制顺序（后者在上）。`parts` 非空时忽略顶层 `shape/color/rotation/glyph`，不写 `parts` 的旧脚本行为不变 |
 | Mechanism | `type` | P1：`symbol_lock` / `switch_sequence` / `slider`（P2 可加 `mirror_light`） |
 | | `params` | 见 §6.3 |
 | | `answer` | 仅服务端存储/本地开发用；`type=slider` 时为数值字符串 |
@@ -387,6 +388,9 @@ public class SceneState {
 ```
 
 - `SceneRuntime` 提供：`Load(SceneScript)`、`event Action<SceneEvent> OnEvent`、`SceneState Snapshot()`、`void Restore(SceneState)`、`void Reset()`、`bool Completed`、`string[] PendingHints`。
+- M1 当前实现还提供（非破坏性扩展，M2 可选）：`OnScriptLoaded`、`OnStateChanged`、`RequestHint()`、`Interact(hotspotId)`、`SubmitMechanism(id, answer)`；
+  `SceneView` 提供 `SetInputEnabled(bool)`、`SetBottomActionButtonsVisible(bool)` 与 `SetNarrativeEndingEnabled(bool)`。
+- 详细接口、事件→埋点映射、metrics 口径与集成示例见 [`M1-to-M2-handoff.md`](M1-to-M2-handoff.md)。
 - M2 负责把 SceneEvent 映射为 §7 的 `POST /v1/events` 批量上报，并负责每日 `metrics` 汇总。
 - M1 不负责 run/cycle/lives/ending；M2 不负责场景渲染与规则求值。
 

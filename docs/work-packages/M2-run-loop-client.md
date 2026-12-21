@@ -8,6 +8,12 @@
 | 下游 | 无（最终可玩循环） |
 | 预估 | 3–4 人日 / 约 300–450k 开发 token |
 
+> **M1 已交接（2026-12-21）**：SceneScript 运行时接口已冻结并移交，详见
+> [`M1-to-M2-handoff.md`](M1-to-M2-handoff.md)。M2 使用 `SceneRuntime` + `SceneView` 组合；
+> 通过 `SceneView.SetBottomActionButtonsVisible(false)` 隐藏 M1 本地提示/重开，
+> 通过 `SceneView.SetNarrativeEndingEnabled(false)` 关闭 M1 自动结局弹层、
+> 通过 `SceneView.SetInputEnabled(false)` 在 M2 弹层打开时锁住 M1 输入。
+
 ---
 
 ## 1. 目标
@@ -26,7 +32,8 @@
 
 ## 2. 依赖与接口
 
-- **M1**：`SceneRuntime.Load(script)`、`OnEvent(SceneEvent)`、`Completed`、`Snapshot/Restore`。
+- **M1**：`SceneRuntime.Load(script)`、`OnEvent(SceneEvent)`、`Completed`、`Snapshot/Restore`；
+  `SceneView` 的 `Initialize / SetInputEnabled / SetBottomActionButtonsVisible / SetNarrativeEndingEnabled`；完整清单见交接文档。
 - **M3**：`00 §5` 的 Run API；字段名严格按契约。开发期用 `MockRunApi`（读本地 JSON 样例）。
 - 入口场景：新建 `Assets/Scenes/Run.unity`，挂 `RunSceneBootstrap`（不要复用 `Night1.unity`，M1 保留它做单夜回归）。
 - 层级：M2 的 HUD 用**独立 Canvas，`sortingOrder = 10`**，叠在 M1 场景 Canvas 之上；`RunSceneBootstrap` 创建 Camera/EventSystem（若不存在）。
@@ -147,7 +154,7 @@
 | 风险 | 对策 |
 | --- | --- |
 | 客户端与 M3 结算口径不一致 | 客户端只展示响应；不自行算分/判结局；metrics 口径写死在 T3 |
-| 两层 Canvas 事件冲突 | M2 Canvas `sortingOrder=10`、独立 GraphicRaycaster；弹层打开时关闭 M1 输入（`SceneRuntime` 提供 `SetInputEnabled(false)`，若 M1 未提供则由 M2 用全屏遮罩拦截） |
+| 两层 Canvas 事件冲突 | M2 Canvas `sortingOrder=10`、独立 GraphicRaycaster；弹层打开时调 `SceneView.SetInputEnabled(false)` 关闭 M1 Canvas 输入，M2 Canvas 不受影响；M2 接管提示时调 `SceneView.SetBottomActionButtonsVisible(false)` 隐藏 M1 本地提示/重开 |
 | 重复点击"完成" | 按钮加忙状态；服务端幂等兜底 |
 | 问卷影响流程 | 问卷严格可选；默认 `survey=null`；不答不影响结算 |
 | 断网/超时 | 当前日脚本本地缓存；结算失败重试 + 本地待提交队列；失败时提示"稍后重试"，不卡死 |
