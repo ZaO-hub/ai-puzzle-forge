@@ -48,7 +48,7 @@
 ## 3. 评分公式
 
 ```
-DayScore = 100 × (0.45×C + 0.25×T + 0.15×H + 0.05×M + 0.10×I)
+DayScore = 100 × (0.35×C + 0.25×T + 0.15×H + 0.15×M + 0.10×I)
 
 C (completion) = puzzle_solved / max(1, puzzle_total)                  # 0..1
 T (speed)      = clamp(1 - max(0, duration - expected) / (2×expected), 0, 1)
