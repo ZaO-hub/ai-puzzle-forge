@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+import json
 import logging
 import threading
+from pathlib import Path
 from typing import Any
 
-from ..config import Settings
+from ..config import REPO_ROOT, Settings
 from ..errors import Conflict, NotFound, UpstreamUnavailable, ValidationFailed
 from ..schemas import (
     CycleResultResponse,
@@ -77,8 +79,23 @@ class RunService:
 
     # --------------------------------------------------------------- lifecycle
     def ensure_default_endings(self) -> None:
-        """Populate the endings collection with fallback copy when it is missing."""
-        for ending_id, data in DEFAULT_ENDINGS.items():
+        """Populate the endings collection from content/endings.json (fallback copy)."""
+        endings = dict(DEFAULT_ENDINGS)
+        try:
+            path = Path(REPO_ROOT) / "content" / "endings.json"
+            if path.is_file():
+                payload = json.loads(path.read_text(encoding="utf-8"))
+                items = payload.get("endings", payload) if isinstance(payload, dict) else payload
+                for item in items or []:
+                    if isinstance(item, dict) and item.get("ending_id"):
+                        endings[str(item["ending_id"])] = {
+                            "title": item.get("title") or "",
+                            "text": item.get("text") or "",
+                            "trigger_rule": item.get("trigger_rule") or "",
+                        }
+        except (OSError, json.JSONDecodeError, TypeError):
+            log.warning("content/endings.json could not be loaded; using built-in endings")
+        for ending_id, data in endings.items():
             if self._store.get(COLLECTION_ENDINGS, ending_id) is None:
                 self._store.insert(
                     COLLECTION_ENDINGS,
@@ -533,7 +550,7 @@ class RunService:
         model = wrapper.get("model") if "model" in wrapper else meta.get("model")
         template_id = wrapper.get("template_id") or script.get("template_id") or ""
 
-        return {
+        doc = {
             "_id": script_id,
             "script_id": script_id,
             "template_id": template_id,
@@ -547,6 +564,10 @@ class RunService:
             "created_at": now,
             "updated_at": now,
         }
+        for key in ("fills_hash", "prompt_version", "validation"):
+            if key in wrapper:
+                doc[key] = wrapper[key]
+        return doc
 
     def list_night_scripts(self, *, tier: int | None = None, status: str | None = None) -> NightScriptListResponse:
         filters: dict[str, Any] = {}
@@ -566,6 +587,9 @@ class RunService:
                 status=str(doc.get("status") or "active"),
                 source=str(doc.get("source") or "manual"),
                 model=doc.get("model"),
+                fills_hash=doc.get("fills_hash"),
+                prompt_version=doc.get("prompt_version"),
+                validation=doc.get("validation"),
                 created_at=doc.get("created_at"),
                 updated_at=doc.get("updated_at"),
                 script=doc.get("script") or {},

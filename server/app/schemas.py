@@ -341,6 +341,9 @@ class NightScriptPublic(BaseModel):
     status: str = "active"
     source: str = "manual"
     model: str | None = None
+    fills_hash: str | None = None
+    prompt_version: str | None = None
+    validation: dict[str, Any] | None = None
     created_at: datetime
     updated_at: datetime | None = None
     script: dict[str, Any]

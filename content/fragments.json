@@ -1,0 +1,155 @@
+{
+  "schema_version": 1,
+  "fragments": [
+    {
+      "slot": "frag_night_1",
+      "day": 1,
+      "cycle": 1,
+      "facts_refs": ["F01", "F04"],
+      "text_slot": "texts.frag_night_1",
+      "min_len": 30,
+      "max_len": 120,
+      "default": "雾港的雾又起了。你站在灯塔底层，门厅通往工具间，地下的潮汐室和配电间在等着被重新点亮。"
+    },
+    {
+      "slot": "frag_night_2",
+      "day": 2,
+      "cycle": 1,
+      "facts_refs": ["F02"],
+      "text_slot": "texts.frag_night_2",
+      "min_len": 30,
+      "max_len": 120,
+      "default": "灯灭的夜里，海面会传来回声，像有人在很远的地方喊你的名字，又像只是潮水。"
+    },
+    {
+      "slot": "frag_night_3",
+      "day": 3,
+      "cycle": 1,
+      "facts_refs": ["F03"],
+      "text_slot": "texts.frag_night_3",
+      "min_len": 30,
+      "max_len": 120,
+      "default": "老秦守了二十九年夜，七天前失踪。他在抽屉里留下半本日志、几盘录音带和一张旧合影。"
+    },
+    {
+      "slot": "frag_night_4",
+      "day": 4,
+      "cycle": 1,
+      "facts_refs": ["F05"],
+      "text_slot": "texts.frag_night_4",
+      "min_len": 30,
+      "max_len": 120,
+      "default": "便条上写着：灯芯、煤油、火，缺一样灯都亮不起来。灯油每夜都会少一些，得省着用。"
+    },
+    {
+      "slot": "frag_night_5",
+      "day": 5,
+      "cycle": 1,
+      "facts_refs": ["F04", "F07"],
+      "text_slot": "texts.frag_night_5",
+      "min_len": 30,
+      "max_len": 120,
+      "default": "灯塔从门厅、工具间到地下各室，再沿楼梯间通向塔顶信号室。老守夜人留下的规矩只有一句：灯不能灭。"
+    },
+    {
+      "slot": "frag_night_6",
+      "day": 6,
+      "cycle": 2,
+      "facts_refs": ["F06"],
+      "text_slot": "texts.frag_night_6",
+      "min_len": 30,
+      "max_len": 120,
+      "default": "录音带里的声音说，回声不是语言，而是下一位守夜人的声音。老秦似乎听懂了它。"
+    },
+    {
+      "slot": "frag_night_7",
+      "day": 7,
+      "cycle": 2,
+      "facts_refs": ["F07"],
+      "text_slot": "texts.frag_night_7",
+      "min_len": 30,
+      "max_len": 120,
+      "default": "守夜人不能离岛过夜。日志页脚画着十五个小格，旁边写着：每任至少守满三个五天。"
+    },
+    {
+      "slot": "frag_night_8",
+      "day": 8,
+      "cycle": 2,
+      "facts_refs": ["F06"],
+      "text_slot": "texts.frag_night_8",
+      "min_len": 30,
+      "max_len": 120,
+      "default": "老秦在录音里说，他试过离开，但船开到雾里又折了回来。回声一直跟着他，像在提醒什么。"
+    },
+    {
+      "slot": "frag_night_9",
+      "day": 9,
+      "cycle": 2,
+      "facts_refs": ["F09"],
+      "text_slot": "texts.frag_night_9",
+      "min_len": 30,
+      "max_len": 120,
+      "default": "钥匙交到你手里时，村里人只说了一句：老秦失踪的第七天，正好轮到你接替他的位置。"
+    },
+    {
+      "slot": "frag_night_10",
+      "day": 10,
+      "cycle": 2,
+      "facts_refs": ["F07"],
+      "text_slot": "texts.frag_night_10",
+      "min_len": 30,
+      "max_len": 120,
+      "default": "墙上的日历被一格格划掉，停在十五这个数字上。旁边有一行小字：守满三个五天，雾才会退。"
+    },
+    {
+      "slot": "frag_night_11",
+      "day": 11,
+      "cycle": 3,
+      "facts_refs": ["F08"],
+      "text_slot": "texts.frag_night_11",
+      "min_len": 30,
+      "max_len": 120,
+      "default": "最后一页日志写着：十五夜后雾潮上涨，如果灯油不够，就把自己留在灯里，让灯继续亮。"
+    },
+    {
+      "slot": "frag_night_12",
+      "day": 12,
+      "cycle": 3,
+      "facts_refs": ["F03"],
+      "text_slot": "texts.frag_night_12",
+      "min_len": 30,
+      "max_len": 120,
+      "default": "录音带一盘接一盘地转，老秦的声音越来越轻，最后只剩灯芯燃烧时细小的噼啪声。"
+    },
+    {
+      "slot": "frag_night_13",
+      "day": 13,
+      "cycle": 3,
+      "facts_refs": ["F08"],
+      "text_slot": "texts.frag_night_13",
+      "min_len": 30,
+      "max_len": 120,
+      "default": "日志的最后一页没有落款，只写着一句话：灯要继续亮，哪怕守夜的人换了一个又一个。"
+    },
+    {
+      "slot": "frag_night_14",
+      "day": 14,
+      "cycle": 3,
+      "facts_refs": ["F09"],
+      "text_slot": "texts.frag_night_14",
+      "min_len": 30,
+      "max_len": 120,
+      "default": "你翻看旧合影，照片背面写着日期：老秦失踪前七天。照片里没有你，但那个位置一直空着。"
+    },
+    {
+      "slot": "frag_night_15",
+      "day": 15,
+      "cycle": 3,
+      "facts_refs": ["F08", "F09"],
+      "text_slot": "texts.frag_night_15",
+      "min_len": 30,
+      "max_len": 120,
+      "default": "潮水漫过礁石，灯室里的光却和十五夜前一样稳。你合上日志，听见楼梯下方又传来熟悉的声音。"
+    }
+  ]
+}

@@ -1,0 +1,286 @@
+{
+  "schema_version": 1,
+  "template_id": "power_room_v1",
+  "display_name": "配电间",
+  "theme": "mist-harbor",
+  "room": {
+    "id": "power_room",
+    "name": "配电间",
+    "background": "power_room"
+  },
+  "tier_range": [3, 5],
+  "cycle_range": [2, 3],
+  "estimated_seconds": 340,
+  "facts_refs": ["F04", "F05"],
+  "item_roles": [
+    {
+      "role": "tool",
+      "label_choices": ["绝缘钳", "活动扳手"],
+      "glyph_choices": ["钳", "扳"],
+      "description": "一把能拧开工具箱卡扣的旧工具。"
+    },
+    {
+      "role": "wire",
+      "label_choices": ["铜线", "接线端子"],
+      "glyph_choices": ["线", "线"],
+      "description": "一截铜线，能把断开的线路重新接上。"
+    },
+    {
+      "role": "key",
+      "label_choices": ["配电间钥匙", "抽屉钥匙"],
+      "glyph_choices": ["钥", "钥"],
+      "description": "一把旧钥匙，能打开配电间尽头的安全门。"
+    }
+  ],
+  "variable_slots": {
+    "symbols.set": ["○", "△", "□", "◇"],
+    "symbols.order": {
+      "type": "sequence",
+      "length": 3,
+      "unique": true,
+      "subset_of": "symbols.set"
+    },
+    "switches.order": {
+      "type": "sequence",
+      "length": 3,
+      "unique": true,
+      "domain": ["a", "b", "c"]
+    },
+    "texts.pick_tool": {
+      "type": "text",
+      "max_len": 60,
+      "default": "你从配电间角落捡起一把绝缘钳。"
+    },
+    "texts.toolbox_locked": {
+      "type": "text",
+      "max_len": 60,
+      "default": "墙上的工具箱挂着锁，卡扣锈得发黑。"
+    },
+    "texts.toolbox_ok": {
+      "type": "text",
+      "max_len": 60,
+      "default": "工具箱弹开，里面除了一截铜线，还有一张写满符号的旧纸。"
+    },
+    "texts.wiring_locked": {
+      "type": "text",
+      "max_len": 60,
+      "default": "接线槽里断着一截线，合闸前得先把它接好。"
+    },
+    "texts.wiring_ok": {
+      "type": "text",
+      "max_len": 60,
+      "default": "铜线接进端子，配电间深处传来一阵低沉的嗡鸣。"
+    },
+    "texts.breaker_bad": {
+      "type": "text",
+      "max_len": 60,
+      "default": "拉闸顺序不对，继电器咔哒一声全部弹回。"
+    },
+    "texts.breaker_ok": {
+      "type": "text",
+      "max_len": 60,
+      "default": "三个开关依次合上，配电柜的指示灯亮起，下面的铁抽屉弹开了。"
+    },
+    "texts.lock_bad": {
+      "type": "text",
+      "max_len": 60,
+      "default": "符号锁没有动，三枚符号的顺序不对。"
+    },
+    "texts.lock_ok": {
+      "type": "text",
+      "max_len": 60,
+      "default": "符号锁咔地一声打开，抽屉里躺着一把安全门钥匙。"
+    },
+    "texts.inspect_box": {
+      "type": "text",
+      "max_len": 60,
+      "default": "墙上的旧配电图已经褪色，只看得清几根粗线通向楼梯。"
+    },
+    "texts.exit_wait": {
+      "type": "text",
+      "max_len": 60,
+      "default": "安全门关着，门后就是通往楼梯间的过道。"
+    },
+    "texts.exit_ok": {
+      "type": "text",
+      "max_len": 60,
+      "default": "安全门打开，楼梯间的冷风灌进配电间。"
+    },
+    "texts.intro": {
+      "type": "text",
+      "max_len": 170,
+      "default": "配电间的空气里有股焦味。你按下墙上的开关，头顶的灯管只闪了一下，又暗了下去。"
+    },
+    "texts.outro": {
+      "type": "text",
+      "max_len": 120,
+      "default": "安全门在身后合上，配电柜的嗡鸣声渐渐被楼梯间的风声盖过。"
+    },
+    "texts.memory": {
+      "type": "text",
+      "max_len": 170,
+      "default": "老秦的日志：配电间有三道关。先接线，再合闸，最后才轮到那只符号锁抽屉。顺序错了，灯就保不住。"
+    },
+    "texts.hint_1": {
+      "type": "text",
+      "max_len": 80,
+      "default": "先在配电间角落找找能打开工具箱的工具。"
+    },
+    "texts.hint_2": {
+      "type": "text",
+      "max_len": 80,
+      "default": "接线槽接好后，再去拉闸面板按顺序合闸。"
+    },
+    "texts.hint_3": {
+      "type": "text",
+      "max_len": 80,
+      "default": "符号锁的顺序写在工具箱里那张旧纸上，三枚符号都要用上。"
+    }
+  },
+  "hotspot_slots": [
+    {
+      "slot": "tool_pickup",
+      "kind": "pickup",
+      "item": "tool",
+      "flag": "tool_taken",
+      "forbids": ["tool_taken"],
+      "rect": [0.12, 0.60, 0.10, 0.14],
+      "visual": {"shape": "rect", "color": "#A7B3BF", "rotation": 12},
+      "message_ref": "texts.pick_tool"
+    },
+    {
+      "slot": "inspect_box",
+      "kind": "inspect",
+      "label": "旧配电图",
+      "rect": [0.08, 0.16, 0.20, 0.26],
+      "visual": {"shape": "rect", "color": "#D9CFB4"},
+      "message_ref": "texts.inspect_box"
+    },
+    {
+      "slot": "toolbox",
+      "kind": "use_target",
+      "label": "工具箱",
+      "accepts": ["tool"],
+      "consume": ["tool"],
+      "gives": ["wire"],
+      "flag": "toolbox_open",
+      "requires": [],
+      "forbids": ["toolbox_open"],
+      "rect": [0.36, 0.54, 0.18, 0.18],
+      "visual": {"shape": "rect", "color": "#4F3828"},
+      "message_ref": "texts.toolbox_locked",
+      "reject_message_ref": "texts.toolbox_locked",
+      "success_message_ref": "texts.toolbox_ok"
+    },
+    {
+      "slot": "wiring",
+      "kind": "use_target",
+      "label": "接线槽",
+      "accepts": ["wire"],
+      "consume": ["wire"],
+      "flag": "wire_connected",
+      "requires": [],
+      "forbids": ["wire_connected"],
+      "rect": [0.60, 0.22, 0.18, 0.22],
+      "visual": {"shape": "rect", "color": "#3C4A55"},
+      "message_ref": "texts.wiring_locked",
+      "reject_message_ref": "texts.wiring_locked",
+      "success_message_ref": "texts.wiring_ok"
+    },
+    {
+      "slot": "breaker_panel",
+      "kind": "mechanism",
+      "mechanism": "breaker",
+      "label": "闸刀面板",
+      "requires": ["wire_connected"],
+      "forbids": ["power_on"],
+      "rect": [0.80, 0.20, 0.16, 0.28],
+      "visual": {"shape": "rect", "color": "#2E3842"}
+    },
+    {
+      "slot": "cabinet_lock",
+      "kind": "mechanism",
+      "mechanism": "cabinet_lock",
+      "label": "符号抽屉锁",
+      "requires": ["power_on"],
+      "forbids": ["cabinet_open"],
+      "rect": [0.70, 0.54, 0.20, 0.20],
+      "visual": {"shape": "rect", "color": "#4A3426"}
+    },
+    {
+      "slot": "exit_door",
+      "kind": "use_target",
+      "label": "安全门",
+      "accepts": ["key"],
+      "consume": ["key"],
+      "goal": "exit_opened",
+      "requires": ["cabinet_open"],
+      "forbids": ["exit_opened"],
+      "rect": [0.40, 0.24, 0.14, 0.28],
+      "visual": {"shape": "rect", "color": "#2C3238"},
+      "message_ref": "texts.exit_wait",
+      "reject_message_ref": "texts.exit_wait",
+      "success_message_ref": "texts.exit_ok"
+    }
+  ],
+  "mechanism_slots": [
+    {
+      "slot": "breaker",
+      "type": "switch_sequence",
+      "label": "闸刀顺序",
+      "params": {
+        "switches": [
+          {"id": "a", "label": "红"},
+          {"id": "b", "label": "蓝"},
+          {"id": "c", "label": "绿"}
+        ],
+        "length": 3
+      },
+      "answer_ref": "switches.order",
+      "reward": {
+        "flags": ["power_on"],
+        "items": [],
+        "message_ref": "texts.breaker_ok"
+      },
+      "reject_message_ref": "texts.breaker_bad"
+    },
+    {
+      "slot": "cabinet_lock",
+      "type": "symbol_lock",
+      "label": "符号锁",
+      "params": {"slots": 3, "symbols_ref": "symbols.set"},
+      "answer_ref": "symbols.order",
+      "reward": {
+        "flags": ["cabinet_open"],
+        "items": ["key"],
+        "message_ref": "texts.lock_ok"
+      },
+      "reject_message_ref": "texts.lock_bad"
+    }
+  ],
+  "item_graph": {
+    "tool": {"source": "tool_pickup", "target": "toolbox"},
+    "wire": {"source": "toolbox", "target": "wiring"},
+    "key": {"source": "cabinet_lock", "target": "exit_door"}
+  },
+  "solution_skeleton": [
+    "tool_pickup",
+    "toolbox",
+    "wiring",
+    "breaker_panel",
+    "cabinet_lock",
+    "exit_door"
+  ],
+  "narrative_slots": {
+    "intro": "texts.intro",
+    "outro": "texts.outro",
+    "memory": "texts.memory",
+    "hints": ["texts.hint_1", "texts.hint_2", "texts.hint_3"]
+  },
+  "distractor_pool": ["烧黑的保险盒", "成卷的旧胶布", "断了的电线", "落灰的仪表盘"],
+  "tier_params": {
+    "3": {"distractors": 2, "estimated_seconds": 300},
+    "4": {"distractors": 3, "estimated_seconds": 340},
+    "5": {"distractors": 4, "estimated_seconds": 380}
+  }
+}

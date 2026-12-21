@@ -4,6 +4,8 @@
     python -m app.cli issue-key --name unity-client --role unity-client
     python -m app.cli seed --count 12
     python -m app.cli seed-night-scripts --dir ../unity/Assets/Resources/night_scripts
+    python -m app.cli generate-night-scripts --template lighthouse_hall_v1 --tier 1 --cycle 1 --count 5
+    python -m app.cli generate-fragments
     python -m app.cli keys
     python -m app.cli info
 """
@@ -90,6 +92,34 @@ def cmd_seed_night_scripts(args: argparse.Namespace) -> int:
     return 1 if result.rejected else 0
 
 
+def cmd_generate_night_scripts(args: argparse.Namespace) -> int:
+    from .nightgen.service import render_nightgen_report
+
+    container = _container()
+    report = container.nightgen.generate_batch(
+        template_id=args.template,
+        tier=args.tier,
+        cycle=args.cycle,
+        count=max(1, int(args.count)),
+        force_offline=bool(args.offline),
+    )
+    if args.report:
+        target = Path(args.report)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(render_nightgen_report(report), encoding="utf-8")
+    print(json.dumps(report, ensure_ascii=False, indent=2))
+    return 1 if report.get("errors") else 0
+
+
+def cmd_generate_fragments(args: argparse.Namespace) -> int:
+    container = _container()
+    report = container.nightgen.generate_fragments(
+        force_offline=bool(args.offline), variant=max(0, int(args.variant))
+    )
+    print(json.dumps(report, ensure_ascii=False, indent=2))
+    return 1 if report.get("errors") else 0
+
+
 def cmd_keys(_: argparse.Namespace) -> int:
     container = _container()
     rows = container.auth.list_keys()
@@ -161,6 +191,20 @@ def build_parser() -> argparse.ArgumentParser:
     seed_scripts = sub.add_parser("seed-night-scripts", help="import SceneScript v1 JSON files")
     seed_scripts.add_argument("--dir", default=None, help="directory or JSON file to import")
     seed_scripts.set_defaults(func=cmd_seed_night_scripts)
+
+    generate = sub.add_parser("generate-night-scripts", help="generate night scripts from templates")
+    generate.add_argument("--template", default=None, help="template id; omit to generate all")
+    generate.add_argument("--tier", type=int, default=None)
+    generate.add_argument("--cycle", type=int, default=None)
+    generate.add_argument("--count", type=int, default=1)
+    generate.add_argument("--offline", action="store_true", help="skip the LLM and use default fills")
+    generate.add_argument("--report", default=None, help="write a Markdown report to this path")
+    generate.set_defaults(func=cmd_generate_night_scripts)
+
+    fragments = sub.add_parser("generate-fragments", help="generate narrative fragments from content/fragments.json")
+    fragments.add_argument("--offline", action="store_true")
+    fragments.add_argument("--variant", type=int, default=0)
+    fragments.set_defaults(func=cmd_generate_fragments)
 
     keys = sub.add_parser("keys", help="list API keys")
     keys.set_defaults(func=cmd_keys)

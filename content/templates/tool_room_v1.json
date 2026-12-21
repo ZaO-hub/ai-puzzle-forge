@@ -1,0 +1,220 @@
+{
+  "schema_version": 1,
+  "template_id": "tool_room_v1",
+  "display_name": "工具间",
+  "theme": "mist-harbor",
+  "room": {
+    "id": "tool_room",
+    "name": "工具间",
+    "background": "tool_room"
+  },
+  "tier_range": [1, 3],
+  "cycle_range": [1, 2],
+  "estimated_seconds": 280,
+  "facts_refs": ["F04", "F05"],
+  "item_roles": [
+    {
+      "role": "fuse",
+      "label_choices": ["保险丝", "铜熔丝"],
+      "glyph_choices": ["丝", "丝"],
+      "description": "一小段完好的保险丝，配电箱缺的正是它。"
+    },
+    {
+      "role": "key",
+      "label_choices": ["铁钥匙", "铜钥匙"],
+      "glyph_choices": ["钥", "钥"],
+      "description": "一把旧钥匙，能打开工具间尽头的铁门。"
+    }
+  ],
+  "variable_slots": {
+    "switches.order": {
+      "type": "sequence",
+      "length": 3,
+      "unique": true,
+      "domain": ["a", "b", "c"]
+    },
+    "texts.pick_fuse": {
+      "type": "text",
+      "max_len": 60,
+      "default": "你在工作台角落找到一小段保险丝。"
+    },
+    "texts.box_locked": {
+      "type": "text",
+      "max_len": 60,
+      "default": "配电箱的保险丝座空着，先找到保险丝再说。"
+    },
+    "texts.box_ok": {
+      "type": "text",
+      "max_len": 60,
+      "default": "保险丝卡进底座，配电箱里传来轻微的电流声。"
+    },
+    "texts.switch_bad": {
+      "type": "text",
+      "max_len": 60,
+      "default": "拉闸顺序不对，开关自动复位了。"
+    },
+    "texts.switch_ok": {
+      "type": "text",
+      "max_len": 60,
+      "default": "三个开关依次合上，灯亮了，抽屉里滚出一把钥匙。"
+    },
+    "texts.door_locked": {
+      "type": "text",
+      "max_len": 60,
+      "default": "铁门纹丝不动，锁孔里积着旧灰。"
+    },
+    "texts.door_ok": {
+      "type": "text",
+      "max_len": 60,
+      "default": "钥匙转动，铁门打开，通向楼梯间的过道出现在眼前。"
+    },
+    "texts.workbench": {
+      "type": "text",
+      "max_len": 60,
+      "default": "工作台上摆着旧零件和一把没用的螺丝，灰尘很厚。"
+    },
+    "texts.scar": {
+      "type": "text",
+      "max_len": 60,
+      "default": "墙角有一道旧刻痕，三短一长，像是记录了拉闸的次数。"
+    },
+    "texts.intro": {
+      "type": "text",
+      "max_len": 160,
+      "default": "工具间的灯早就坏了。你摸到工作台边，闻到铁锈和机油的味道。"
+    },
+    "texts.outro": {
+      "type": "text",
+      "max_len": 120,
+      "default": "铁门在身后合上，过道尽头的楼梯通向灯塔更高处。"
+    },
+    "texts.memory": {
+      "type": "text",
+      "max_len": 160,
+      "default": "老秦的日志：工具间的保险丝总有人偷偷换新，可谁也不肯承认是谁放的。"
+    },
+    "texts.hint_1": {
+      "type": "text",
+      "max_len": 80,
+      "default": "先在工作台上找找，配电箱少的东西应该就在附近。"
+    },
+    "texts.hint_2": {
+      "type": "text",
+      "max_len": 80,
+      "default": "装上保险丝后，按墙角刻痕的顺序拉闸。"
+    },
+    "texts.hint_3": {
+      "type": "text",
+      "max_len": 80,
+      "default": "开关按颜色顺序来，先红、再蓝、最后绿。"
+    }
+  },
+  "hotspot_slots": [
+    {
+      "slot": "fuse_pickup",
+      "kind": "pickup",
+      "item": "fuse",
+      "flag": "fuse_taken",
+      "forbids": ["fuse_taken"],
+      "rect": [0.18, 0.58, 0.10, 0.10],
+      "visual": {"shape": "rect", "color": "#B08C4C"},
+      "message_ref": "texts.pick_fuse"
+    },
+    {
+      "slot": "workbench",
+      "kind": "inspect",
+      "label": "工作台",
+      "rect": [0.35, 0.30, 0.25, 0.18],
+      "visual": {"shape": "rect", "color": "#5A4634"},
+      "message_ref": "texts.workbench"
+    },
+    {
+      "slot": "breaker_box",
+      "kind": "use_target",
+      "label": "配电箱",
+      "accepts": ["fuse"],
+      "consume": ["fuse"],
+      "flag": "fuse_installed",
+      "requires": [],
+      "forbids": ["fuse_installed"],
+      "rect": [0.68, 0.28, 0.18, 0.24],
+      "visual": {"shape": "rect", "color": "#3C4A55"},
+      "message_ref": "texts.box_locked",
+      "reject_message_ref": "texts.box_locked",
+      "success_message_ref": "texts.box_ok"
+    },
+    {
+      "slot": "switch_panel",
+      "kind": "mechanism",
+      "mechanism": "breaker",
+      "label": "拉闸面板",
+      "requires": ["fuse_installed"],
+      "forbids": ["power_restored"],
+      "rect": [0.66, 0.58, 0.22, 0.26],
+      "visual": {"shape": "rect", "color": "#2E3842"}
+    },
+    {
+      "slot": "scar",
+      "kind": "inspect",
+      "label": "刻痕",
+      "requires": ["power_restored"],
+      "rect": [0.06, 0.10, 0.14, 0.30],
+      "visual": {"shape": "rect", "color": "#6B5A40"},
+      "message_ref": "texts.scar"
+    },
+    {
+      "slot": "door",
+      "kind": "use_target",
+      "label": "铁门",
+      "accepts": ["key"],
+      "consume": ["key"],
+      "goal": "door_opened",
+      "requires": ["power_restored"],
+      "forbids": ["door_opened"],
+      "rect": [0.44, 0.48, 0.14, 0.36],
+      "visual": {"shape": "rect", "color": "#2C3238"},
+      "message_ref": "texts.door_locked",
+      "reject_message_ref": "texts.door_locked",
+      "success_message_ref": "texts.door_ok"
+    }
+  ],
+  "mechanism_slots": [
+    {
+      "slot": "breaker",
+      "type": "switch_sequence",
+      "label": "拉闸面板",
+      "params": {
+        "switches": [
+          {"id": "a", "label": "红"},
+          {"id": "b", "label": "蓝"},
+          {"id": "c", "label": "绿"}
+        ],
+        "length": 3
+      },
+      "answer_ref": "switches.order",
+      "reward": {
+        "flags": ["power_restored"],
+        "items": ["key"],
+        "message_ref": "texts.switch_ok"
+      },
+      "reject_message_ref": "texts.switch_bad"
+    }
+  ],
+  "item_graph": {
+    "fuse": {"source": "fuse_pickup", "target": "breaker_box"},
+    "key": {"source": "breaker", "target": "door"}
+  },
+  "solution_skeleton": ["fuse_pickup", "breaker_box", "switch_panel", "door"],
+  "narrative_slots": {
+    "intro": "texts.intro",
+    "outro": "texts.outro",
+    "memory": "texts.memory",
+    "hints": ["texts.hint_1", "texts.hint_2", "texts.hint_3"]
+  },
+  "distractor_pool": ["旧扳手", "空油桶", "断了柄的扫帚", "生锈的量尺"],
+  "tier_params": {
+    "1": {"distractors": 0, "estimated_seconds": 220},
+    "2": {"distractors": 1, "estimated_seconds": 260},
+    "3": {"distractors": 2, "estimated_seconds": 300}
+  }
+}

@@ -414,6 +414,15 @@ public class SceneState {
 > 完整格式与示例见 [`M5-content-balance.md`](M5-content-balance.md) §3。本节只固定跨包要点：
 
 - 顶层：`schema_version=1`、`template_id`、`display_name`、`room{id,name,background}`、`tier_range`、`cycle_range`、`item_roles[]`、`variable_slots{}`、`hotspot_slots[]`、`mechanism_slots[]`、`item_graph{}`、`solution_skeleton[]`、`narrative_slots{}`、`distractor_pool[]`、`tier_params{}`。
+- 顶层可选扩展：`theme`、`estimated_seconds`、`facts_refs[]`（M4 读取，用于脚本主题/预计时间/叙事事实约束）。
+- `variable_slots` 的值为：静态域数组（如 `symbols.set: ["○","△","□","◇"]`），或待填槽位描述符：
+  - `{"type":"text","max_len":n,"default":"..."}`（也可用 `choices`）；
+  - `{"type":"enum","choices":[...]}`；
+  - `{"type":"integer","min":a,"max":b}`；
+  - `{"type":"sequence","length":n,"unique":true,"domain":[...]}` 或 `"subset_of":"symbols.set"`。
+- `item_roles[]`：`{role, label_choices[], glyph_choices[], description}`；fills 的 `items.<role>` 必须来自 `label_choices`。
+- `hotspot_slots[]` 使用声明式字段生成 effect 链：`slot/kind/rect/visual/requires/forbids/item/flag/goal/accepts/gives/consume/message_ref/reject_message_ref/success_message_ref/rules[]`；`kind=mechanism` 用 `mechanism` 引用 `mechanism_slots[].slot`。`goal` 字段生成 `set_flag` 并加入脚本 `goals`，模板不写自由 effect 代码。
+- `mechanism_slots[]`：`slot/type/params/answer_ref/reward{flags,items,message_ref}/reject_message_ref`；`params` 中以 `_ref` 结尾的键由 M4 用 fills/静态域展开（如 `symbols_ref` → `symbols`）；`answer_ref` 指向 fills 槽位。
 - 槽位引用约定：`*_ref`（如 `answer_ref`、`gives`、`accepts`）指向 `variable_slots` 或 `item_roles` 的 key；`slot` 名在模板内唯一。
 - M4 composer 只消费 `TemplateSpec` + `fills`，合成 SceneScript v1；**不得**在模板里内嵌 effect 自由代码。
 - 模板必须通过 M4 的模板自检（无死锁、引用完整、`solution_skeleton` 与 `goals` 对齐）。

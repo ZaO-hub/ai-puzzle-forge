@@ -1,0 +1,166 @@
+{
+  "schema_version": 1,
+  "template_id": "tide_room_v1",
+  "display_name": "潮汐室",
+  "theme": "mist-harbor",
+  "room": {
+    "id": "tide_room",
+    "name": "潮汐室",
+    "background": "tide_room"
+  },
+  "tier_range": [2, 4],
+  "cycle_range": [1, 3],
+  "estimated_seconds": 260,
+  "facts_refs": ["F01", "F04", "F05"],
+  "item_roles": [
+    {
+      "role": "fuel",
+      "label_choices": ["灯油", "煤油"],
+      "glyph_choices": ["油", "油"],
+      "description": "一小壶刚取出的灯油，足够点亮一盏灯。"
+    }
+  ],
+  "variable_slots": {
+    "numbers.dial": {"type": "integer", "min": 0, "max": 8},
+    "texts.chart": {
+      "type": "text",
+      "max_len": 70,
+      "default": "潮汐表上画着水位刻度，今天的目标被水渍晕开一半，只剩中间几个刻度还清楚。"
+    },
+    "texts.dial_locked": {
+      "type": "text",
+      "max_len": 60,
+      "default": "潮汐刻度盘卡在中间，需要对到正确的水位才能打开暗闸。"
+    },
+    "texts.dial_bad": {
+      "type": "text",
+      "max_len": 60,
+      "default": "刻度盘咔哒一声弹回原位，水声在墙后停住了。"
+    },
+    "texts.dial_ok": {
+      "type": "text",
+      "max_len": 60,
+      "default": "刻度对齐，暗闸滑开，里面滚出一小壶灯油。"
+    },
+    "texts.hatch": {
+      "type": "text",
+      "max_len": 60,
+      "default": "暗闸后是一段潮湿的石阶，海水在脚下轻轻拍着。"
+    },
+    "texts.lamp_locked": {
+      "type": "text",
+      "max_len": 60,
+      "default": "潮汐灯里空着，灯座却擦得很干净。"
+    },
+    "texts.lamp_ok": {
+      "type": "text",
+      "max_len": 60,
+      "default": "灯油注进灯座，潮汐室的灯亮了，墙上的水痕慢慢退去。"
+    },
+    "texts.intro": {
+      "type": "text",
+      "max_len": 170,
+      "default": "潮汐室在地下。你顺着石阶下来，水声从墙后传来，像有人隔着石头轻轻数着拍子。"
+    },
+    "texts.outro": {
+      "type": "text",
+      "max_len": 120,
+      "default": "灯亮了，水声安静下来，石阶上方传来楼梯间的风声。"
+    },
+    "texts.memory": {
+      "type": "text",
+      "max_len": 160,
+      "default": "老秦的日志：潮汐表每周都要校准一次。水位不对，灯里的油也会跟着变味。"
+    },
+    "texts.hint_1": {
+      "type": "text",
+      "max_len": 80,
+      "default": "先看看墙上的潮汐表，答案藏在清楚的刻度里。"
+    },
+    "texts.hint_2": {
+      "type": "text",
+      "max_len": 80,
+      "default": "把刻度盘转到潮汐表标出的数字，再确认一次。"
+    },
+    "texts.hint_3": {
+      "type": "text",
+      "max_len": 80,
+      "default": "暗闸打开后，用取到的灯油点亮潮汐灯。"
+    }
+  },
+  "hotspot_slots": [
+    {
+      "slot": "chart",
+      "kind": "inspect",
+      "label": "潮汐表",
+      "rect": [0.18, 0.18, 0.26, 0.30],
+      "visual": {"shape": "rect", "color": "#D9CFB4"},
+      "message_ref": "texts.chart"
+    },
+    {
+      "slot": "dial",
+      "kind": "mechanism",
+      "mechanism": "tide_dial",
+      "label": "潮汐刻度盘",
+      "requires": [],
+      "forbids": ["hatch_open"],
+      "rect": [0.58, 0.28, 0.22, 0.26],
+      "visual": {"shape": "circle", "color": "#7C8B92"}
+    },
+    {
+      "slot": "hatch",
+      "kind": "inspect",
+      "label": "暗闸",
+      "requires": ["hatch_open"],
+      "rect": [0.54, 0.60, 0.28, 0.20],
+      "visual": {"shape": "rect", "color": "#202B33"},
+      "message_ref": "texts.hatch"
+    },
+    {
+      "slot": "lamp",
+      "kind": "use_target",
+      "label": "潮汐灯",
+      "accepts": ["fuel"],
+      "consume": ["fuel"],
+      "goal": "lamp_lit",
+      "requires": ["hatch_open"],
+      "forbids": ["lamp_lit"],
+      "rect": [0.20, 0.56, 0.16, 0.28],
+      "visual": {"shape": "rect", "color": "#5A5244"},
+      "message_ref": "texts.lamp_locked",
+      "reject_message_ref": "texts.lamp_locked",
+      "success_message_ref": "texts.lamp_ok"
+    }
+  ],
+  "mechanism_slots": [
+    {
+      "slot": "tide_dial",
+      "type": "slider",
+      "label": "潮汐刻度",
+      "params": {"min": 0, "max": 8, "step": 1, "label": "水位刻度", "unit": ""},
+      "answer_ref": "numbers.dial",
+      "reward": {
+        "flags": ["hatch_open"],
+        "items": ["fuel"],
+        "message_ref": "texts.dial_ok"
+      },
+      "reject_message_ref": "texts.dial_bad"
+    }
+  ],
+  "item_graph": {
+    "fuel": {"source": "tide_dial", "target": "lamp"}
+  },
+  "solution_skeleton": ["dial", "lamp"],
+  "narrative_slots": {
+    "intro": "texts.intro",
+    "outro": "texts.outro",
+    "memory": "texts.memory",
+    "hints": ["texts.hint_1", "texts.hint_2", "texts.hint_3"]
+  },
+  "distractor_pool": ["潮湿的绳圈", "空的螺壳", "断了线的浮标", "发霉的航海图"],
+  "tier_params": {
+    "2": {"distractors": 1, "estimated_seconds": 230},
+    "3": {"distractors": 2, "estimated_seconds": 270},
+    "4": {"distractors": 3, "estimated_seconds": 310}
+  }
+}

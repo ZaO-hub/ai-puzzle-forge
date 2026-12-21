@@ -8,6 +8,7 @@ from .analytics import AnalyticsService
 from .config import Settings
 from .generator import PuzzleGenerator
 from .llm import LLMGateway
+from .nightgen.service import NightgenService
 from .players import PlayerService
 from .recommend import Recommender
 from .runs.service import RunService
@@ -29,6 +30,7 @@ class Container:
     sessions: SessionService
     analytics: AnalyticsService
     runs: RunService
+    nightgen: NightgenService
 
 
 def build_container(settings: Settings) -> Container:
@@ -39,6 +41,7 @@ def build_container(settings: Settings) -> Container:
     generator = PuzzleGenerator(settings, store, llm)
     sessions = SessionService(settings, store, players, recommender, generator, llm)
     analytics = AnalyticsService(store, llm)
+    runs = RunService(settings, store)
     return Container(
         settings=settings,
         store=store,
@@ -50,5 +53,6 @@ def build_container(settings: Settings) -> Container:
         recommender=recommender,
         sessions=sessions,
         analytics=analytics,
-        runs=RunService(settings, store),
+        runs=runs,
+        nightgen=NightgenService(settings, store, llm, runs),
     )

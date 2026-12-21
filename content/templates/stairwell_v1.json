@@ -1,0 +1,199 @@
+{
+  "schema_version": 1,
+  "template_id": "stairwell_v1",
+  "display_name": "楼梯间",
+  "theme": "mist-harbor",
+  "room": {
+    "id": "stairwell",
+    "name": "楼梯间",
+    "background": "stairwell"
+  },
+  "tier_range": [2, 4],
+  "cycle_range": [2, 3],
+  "estimated_seconds": 300,
+  "facts_refs": ["F02", "F03", "F04"],
+  "item_roles": [
+    {
+      "role": "oil",
+      "label_choices": ["灯油", "煤油"],
+      "glyph_choices": ["油", "油"],
+      "description": "一小壶灯油，能让熄灭的壁灯重新亮起来。"
+    }
+  ],
+  "variable_slots": {
+    "switches.order": {
+      "type": "sequence",
+      "length": 3,
+      "unique": true,
+      "domain": ["a", "b", "c"]
+    },
+    "texts.pick_oil": {
+      "type": "text",
+      "max_len": 60,
+      "default": "你在楼梯转角找到一小壶灯油。"
+    },
+    "texts.lamp_locked": {
+      "type": "text",
+      "max_len": 60,
+      "default": "壁灯干着，灯座里一点油都不剩。"
+    },
+    "texts.lamp_ok": {
+      "type": "text",
+      "max_len": 60,
+      "default": "壁灯亮了，昏黄的光照出墙上几道旧刻痕。"
+    },
+    "texts.carving": {
+      "type": "text",
+      "max_len": 70,
+      "default": "刻痕旁有三个被涂黑的记号，顺序像是：先中间、再左边、最后右边。"
+    },
+    "texts.switch_bad": {
+      "type": "text",
+      "max_len": 60,
+      "default": "拉闸顺序不对，楼道里的灯闪了一下又灭了。"
+    },
+    "texts.switch_ok": {
+      "type": "text",
+      "max_len": 60,
+      "default": "三个开关依次合上，楼梯顶端的木门咔哒一声松开了。"
+    },
+    "texts.door_wait": {
+      "type": "text",
+      "max_len": 60,
+      "default": "楼梯顶端的门关着，下面的开关还没有合上。"
+    },
+    "texts.door_ok": {
+      "type": "text",
+      "max_len": 60,
+      "default": "你推开门，塔顶的风带着雾吹了进来。"
+    },
+    "texts.intro": {
+      "type": "text",
+      "max_len": 170,
+      "default": "楼梯间比别处更暗。你扶着墙往上走，脚下每一级台阶都像在回声里应和。"
+    },
+    "texts.outro": {
+      "type": "text",
+      "max_len": 120,
+      "default": "顶端的木门打开了，塔顶信号室的光从门缝里漏下来。"
+    },
+    "texts.memory": {
+      "type": "text",
+      "max_len": 160,
+      "default": "老秦的日志：楼梯间的壁灯不能灭。壁灯亮着，刻痕才会显出来；刻痕记的是拉闸的顺序。"
+    },
+    "texts.hint_1": {
+      "type": "text",
+      "max_len": 80,
+      "default": "先让楼梯间的壁灯亮起来，角落的灯油应该能用。"
+    },
+    "texts.hint_2": {
+      "type": "text",
+      "max_len": 80,
+      "default": "壁灯亮后看看墙上的刻痕，它记着拉闸的顺序。"
+    },
+    "texts.hint_3": {
+      "type": "text",
+      "max_len": 80,
+      "default": "按刻痕的提示拉闸：先红、再蓝、最后绿。"
+    }
+  },
+  "hotspot_slots": [
+    {
+      "slot": "oil_pickup",
+      "kind": "pickup",
+      "item": "oil",
+      "flag": "oil_taken",
+      "forbids": ["oil_taken"],
+      "rect": [0.10, 0.62, 0.10, 0.12],
+      "visual": {"shape": "rect", "color": "#B08C4C"},
+      "message_ref": "texts.pick_oil"
+    },
+    {
+      "slot": "wall_lamp",
+      "kind": "use_target",
+      "label": "壁灯",
+      "accepts": ["oil"],
+      "consume": ["oil"],
+      "flag": "wall_lamp_lit",
+      "requires": [],
+      "forbids": ["wall_lamp_lit"],
+      "rect": [0.42, 0.18, 0.16, 0.24],
+      "visual": {"shape": "rect", "color": "#5A5244"},
+      "message_ref": "texts.lamp_locked",
+      "reject_message_ref": "texts.lamp_locked",
+      "success_message_ref": "texts.lamp_ok"
+    },
+    {
+      "slot": "carving",
+      "kind": "inspect",
+      "label": "刻痕",
+      "requires": ["wall_lamp_lit"],
+      "rect": [0.70, 0.22, 0.20, 0.28],
+      "visual": {"shape": "rect", "color": "#6B5A40"},
+      "message_ref": "texts.carving"
+    },
+    {
+      "slot": "stairs_switch",
+      "kind": "mechanism",
+      "mechanism": "stairs_seq",
+      "label": "楼道开关",
+      "requires": ["wall_lamp_lit"],
+      "forbids": ["stairs_open"],
+      "rect": [0.64, 0.58, 0.22, 0.24],
+      "visual": {"shape": "rect", "color": "#2E3842"}
+    },
+    {
+      "slot": "top_door",
+      "kind": "use_target",
+      "label": "楼梯顶端的门",
+      "accepts": [],
+      "goal": "stairs_climbed",
+      "requires": ["stairs_open"],
+      "forbids": ["stairs_climbed"],
+      "rect": [0.38, 0.70, 0.24, 0.20],
+      "visual": {"shape": "rect", "color": "#3A2A1E"},
+      "message_ref": "texts.door_wait",
+      "reject_message_ref": "texts.door_wait",
+      "success_message_ref": "texts.door_ok"
+    }
+  ],
+  "mechanism_slots": [
+    {
+      "slot": "stairs_seq",
+      "type": "switch_sequence",
+      "label": "楼道开关",
+      "params": {
+        "switches": [
+          {"id": "a", "label": "红"},
+          {"id": "b", "label": "蓝"},
+          {"id": "c", "label": "绿"}
+        ],
+        "length": 3
+      },
+      "answer_ref": "switches.order",
+      "reward": {
+        "flags": ["stairs_open"],
+        "items": [],
+        "message_ref": "texts.switch_ok"
+      },
+      "reject_message_ref": "texts.switch_bad"
+    }
+  ],
+  "item_graph": {
+    "oil": {"source": "oil_pickup", "target": "wall_lamp"}
+  },
+  "solution_skeleton": ["oil_pickup", "wall_lamp", "stairs_switch", "top_door"],
+  "narrative_slots": {
+    "intro": "texts.intro",
+    "outro": "texts.outro",
+    "memory": "texts.memory",
+    "hints": ["texts.hint_1", "texts.hint_2", "texts.hint_3"]
+  },
+  "distractor_pool": ["坏掉的壁灯罩", "缠成团的旧绳", "缺角的木盒", "积灰的告示牌"],
+  "tier_params": {
+    "2": {"distractors": 2, "estimated_seconds": 260},
+    "3": {"distractors": 3, "estimated_seconds": 300},
+    "4": {"distractors": 4, "estimated_seconds": 340}
+  }
+}
