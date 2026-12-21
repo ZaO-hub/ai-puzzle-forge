@@ -81,16 +81,25 @@ class LLMGateway:
         purpose: str,
         temperature: float = 0.85,
         max_tokens: int = 1400,
+        model: str | None = None,
+        reasoning_effort: str | None = None,
+        timeout_seconds: float | None = None,
     ) -> LLMResult | None:
-        """Return parsed JSON or ``None``; never raises for upstream failures."""
+        """Return parsed JSON or ``None``; never raises for upstream failures.
+
+        ``model`` / ``reasoning_effort`` / ``timeout_seconds`` let isolated
+        experiments (M6 sandbox) use a cheaper model without changing the
+        main-line configuration.
+        """
         if not self.available:
             return None
+        selected_model = model or self._model
         last_error = "unknown"
         for attempt in range(1, self._settings.llm_max_retries + 2):
             started = time.perf_counter()
             try:
                 create_kwargs = {
-                    "model": self._model,
+                    "model": selected_model,
                     "messages": [
                         {"role": "system", "content": system},
                         {"role": "user", "content": user},
@@ -99,8 +108,15 @@ class LLMGateway:
                     "max_tokens": max_tokens,
                     "response_format": {"type": "json_object"},
                 }
-                if self._provider == "deepseek" and self._settings.llm_reasoning_effort:
-                    create_kwargs["reasoning_effort"] = self._settings.llm_reasoning_effort
+                effort = (
+                    reasoning_effort
+                    if reasoning_effort is not None
+                    else self._settings.llm_reasoning_effort
+                )
+                if self._provider == "deepseek" and effort:
+                    create_kwargs["reasoning_effort"] = effort
+                if timeout_seconds is not None:
+                    create_kwargs["timeout"] = timeout_seconds
                 response = self._client.chat.completions.create(**create_kwargs)
                 latency_ms = int((time.perf_counter() - started) * 1000)
                 raw = (response.choices[0].message.content or "").strip()
@@ -114,7 +130,7 @@ class LLMGateway:
                 )
                 result = LLMResult(
                     data=data,
-                    model=self._model,
+                    model=selected_model,
                     provider=self._provider,
                     prompt_tokens=prompt_tokens,
                     completion_tokens=completion_tokens,

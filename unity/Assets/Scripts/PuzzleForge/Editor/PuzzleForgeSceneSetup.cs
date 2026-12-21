@@ -11,6 +11,7 @@ using PuzzleForge.Core;
 using PuzzleForge.Night;
 using PuzzleForge.Run;
 using PuzzleForge.Runtime;
+using PuzzleForge.Sandbox;
 using PuzzleForge.Telemetry;
 using PuzzleForge.UI;
 
@@ -30,6 +31,8 @@ namespace PuzzleForge.Editor
         private const string ScenePath = "Assets/Scenes/Main.unity";
         private const string NightScenePath = "Assets/Scenes/Night1.unity";
         private const string RunScenePath = "Assets/Scenes/Run.unity";
+        private const string SandboxScenePath = "Assets/Scenes/Sandbox.unity";
+        private const string SandboxConfigPath = "Assets/PuzzleForge/SandboxConfig.asset";
 
         private static readonly Color Bg = new Color(0.07f, 0.09f, 0.13f, 1f);
         private static readonly Color PanelBg = new Color(0f, 0f, 0f, 0.85f);
@@ -97,6 +100,62 @@ namespace PuzzleForge.Editor
             AssetDatabase.SaveAssets();
             Debug.Log("[PuzzleForge] run scene saved to " + RunScenePath +
                       " — open it and press Play (Mock mode by default).");
+        }
+
+        [MenuItem("PuzzleForge/Setup Sandbox Scene")]
+        public static void BuildSandboxSceneMenu()
+        {
+            BuildSandboxScene();
+        }
+
+        /// <summary>
+        /// M6 isolated realtime-generation sandbox. The admin/sandbox key is left
+        /// empty in SandboxConfig.asset and must be filled locally, never committed.
+        /// </summary>
+        public static void BuildSandboxScene()
+        {
+            var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            scene.name = "Sandbox";
+
+            CreateCamera();
+            new GameObject("EventSystem", typeof(EventSystem), typeof(StandaloneInputModule));
+
+            var config = EnsureSandboxConfig();
+            var go = new GameObject("SandboxScene", typeof(SandboxController));
+            var controller = go.GetComponent<SandboxController>();
+            SetRef(controller, "config", config);
+
+            EnsureFolder("Assets/Scenes");
+            EditorSceneManager.SaveScene(scene, SandboxScenePath);
+
+            var scenes = new List<EditorBuildSettingsScene>(EditorBuildSettings.scenes);
+            if (!scenes.Exists(s => s.path == SandboxScenePath))
+            {
+                scenes.Insert(0, new EditorBuildSettingsScene(SandboxScenePath, true));
+            }
+            EditorBuildSettings.scenes = scenes.ToArray();
+            AssetDatabase.SaveAssets();
+            Debug.Log("[PuzzleForge] sandbox scene saved to " + SandboxScenePath +
+                      " — enable PUZZLEFORGE_SANDBOX_ENABLED=true on the backend and fill SandboxConfig key locally.");
+        }
+
+        private static SandboxConfig EnsureSandboxConfig()
+        {
+            var config = AssetDatabase.LoadAssetAtPath<SandboxConfig>(SandboxConfigPath);
+            if (config != null)
+            {
+                return config;
+            }
+            EnsureFolder("Assets/PuzzleForge");
+            config = ScriptableObject.CreateInstance<SandboxConfig>();
+            config.baseUrl = "http://127.0.0.1:8077";
+            config.sandboxApiKey = "";
+            config.timeoutSeconds = 60;
+            config.defaultTier = 1;
+            config.defaultTheme = "雾港灯塔 · 门厅";
+            AssetDatabase.CreateAsset(config, SandboxConfigPath);
+            AssetDatabase.SaveAssets();
+            return config;
         }
 
         /// <summary>

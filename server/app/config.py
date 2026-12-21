@@ -104,6 +104,17 @@ class Settings:
     demo_admin_key: str = ""
     demo_unity_key: str = ""
 
+    # M6 realtime generation sandbox (default off; isolated from the main run loop).
+    sandbox_enabled: bool = False
+    sandbox_model: str = "deepseek-flash"
+    sandbox_reasoning_effort: str = "none"
+    sandbox_max_tokens: int = 2500
+    sandbox_timeout_seconds: float = 30.0
+    sandbox_max_calls_per_day: int = 50
+    sandbox_daily_budget_usd: float = 0.5
+    sandbox_rate_limit_per_minute: int = 5
+    sandbox_collection: str = "sandbox_scripts"
+
     data_dir: Path = REPO_ROOT / "data"
 
     @property
@@ -179,6 +190,15 @@ class Settings:
             seed_puzzles=_int("PUZZLEFORGE_SEED_PUZZLES", 0),
             demo_admin_key=_str("PUZZLEFORGE_DEMO_ADMIN_KEY", ""),
             demo_unity_key=_str("PUZZLEFORGE_DEMO_UNITY_KEY", ""),
+            sandbox_enabled=_bool("PUZZLEFORGE_SANDBOX_ENABLED", False),
+            sandbox_model=_str("SANDBOX_MODEL", "deepseek-flash"),
+            sandbox_reasoning_effort=_str("SANDBOX_REASONING_EFFORT", "none").lower(),
+            sandbox_max_tokens=_int("SANDBOX_MAX_TOKENS", 2500),
+            sandbox_timeout_seconds=_float("SANDBOX_TIMEOUT_SECONDS", 30.0),
+            sandbox_max_calls_per_day=_int("SANDBOX_MAX_CALLS_PER_DAY", 50),
+            sandbox_daily_budget_usd=_float("SANDBOX_DAILY_BUDGET_USD", 0.5),
+            sandbox_rate_limit_per_minute=_int("SANDBOX_RATE_LIMIT_PER_MINUTE", 5),
+            sandbox_collection=_str("SANDBOX_COLLECTION", "sandbox_scripts"),
             data_dir=data_dir,
         )
 

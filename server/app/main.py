@@ -18,7 +18,7 @@ from fastapi.responses import JSONResponse
 from .config import Settings, get_settings
 from .container import Container, build_container
 from .errors import AppError, RateLimited
-from .routes import admin, analytics, players, puzzles, runs, sessions, system
+from .routes import admin, analytics, players, puzzles, runs, sandbox, sessions, system
 
 log = logging.getLogger("puzzleforge")
 
@@ -223,6 +223,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(puzzles.router)
     app.include_router(sessions.router)
     app.include_router(runs.router)
+    app.include_router(sandbox.router)
     app.include_router(players.router)
     app.include_router(analytics.router)
     app.include_router(admin.router)

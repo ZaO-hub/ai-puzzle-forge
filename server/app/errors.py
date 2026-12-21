@@ -46,3 +46,18 @@ class RateLimited(AppError):
 class UpstreamUnavailable(AppError):
     status_code = 503
     code = "upstream_unavailable"
+
+
+class SandboxDisabled(AppError):
+    status_code = 403
+    code = "sandbox_disabled"
+
+
+class BudgetExceeded(AppError):
+    status_code = 429
+    code = "budget_exceeded"
+
+
+class GenerationInvalid(AppError):
+    status_code = 422
+    code = "generation_invalid"

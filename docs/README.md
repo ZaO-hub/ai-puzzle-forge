@@ -18,6 +18,7 @@
 | WP-H | [M1 → M2 交接](work-packages/M1-to-M2-handoff.md) | SceneScript 运行时接口、事件→埋点映射、metrics 口径与 M2 接入示例 | M2、集成方 |
 | WP-M3 | [M3 后端实现报告](work-packages/M3-backend-report.md) | Run API、评分/自适应/结局、night_scripts 导入与 curl 联调示例 | 后端、客户端、集成方 |
 | WP-M45 | [M4+M5 内容包与生成链路](work-packages/M4-M5-content-report.md) | 6 个 TemplateSpec、故事圣经/结局/碎片/难度/试玩方案、M4 模板填槽与校验 | 内容、后端、AI 工程 |
+| WP-M6 | [M6 实时生成沙盒](work-packages/M6-sandbox-report.md) | 隔离沙盒接口、预算/缓存/校验、评测脚本与 DeepSeek 实机结果 | AI 工程、后端、评审 |
 
 ## 阅读路径
 

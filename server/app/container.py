@@ -12,6 +12,7 @@ from .nightgen.service import NightgenService
 from .players import PlayerService
 from .recommend import Recommender
 from .runs.service import RunService
+from .sandbox import SandboxService
 from .security import ApiKeyService, RateLimiter
 from .sessions import SessionService
 from .storage import Store, build_store
@@ -31,6 +32,7 @@ class Container:
     analytics: AnalyticsService
     runs: RunService
     nightgen: NightgenService
+    sandbox: SandboxService
 
 
 def build_container(settings: Settings) -> Container:
@@ -55,4 +57,5 @@ def build_container(settings: Settings) -> Container:
         analytics=analytics,
         runs=runs,
         nightgen=NightgenService(settings, store, llm, runs),
+        sandbox=SandboxService(settings, store, llm),
     )

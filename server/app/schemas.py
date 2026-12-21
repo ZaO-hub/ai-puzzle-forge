@@ -314,6 +314,39 @@ class RunAnalyticsResponse(BaseModel):
     cycle_scores: list[CycleResultResponse] = Field(default_factory=list)
 
 
+# ------------------------------------------------------------------ sandbox
+class SandboxGenerateRequest(StrictModel):
+    theme: str = Field(default="雾港灯塔 · 门厅", max_length=120)
+    tier: int = Field(default=1, ge=1, le=6)
+    prompt_variant: Literal["free_v1", "free_v2"] = "free_v1"
+    seed: int | None = Field(default=None, ge=0, le=2**63 - 1)
+    notes: str | None = Field(default=None, max_length=500)
+
+
+class SandboxValidation(BaseModel):
+    schema_ok: bool
+    solver_ok: bool
+    spoiler_ok: bool
+    errors: list[str] = Field(default_factory=list)
+
+
+class SandboxMeta(BaseModel):
+    model: str
+    prompt_variant: str
+    latency_ms: int
+    prompt_tokens: int
+    completion_tokens: int
+    cost_usd: float
+    validation: SandboxValidation
+    cached: bool = False
+
+
+class SandboxGenerateResponse(BaseModel):
+    sandbox_id: str
+    script: dict[str, Any]
+    meta: SandboxMeta
+
+
 # ------------------------------------------------------------------- admin
 class NightScriptImportRequest(StrictModel):
     scripts: list[dict[str, Any]] = Field(min_length=1, max_length=500)
