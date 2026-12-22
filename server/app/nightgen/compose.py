@@ -5,6 +5,7 @@ from __future__ import annotations
 import copy
 from typing import Any
 
+from .clues import build_mechanism_clue
 from .templates import fills_hash, get_fill
 
 
@@ -116,11 +117,17 @@ def _build_use_target_rules(slot: dict[str, Any], fills: dict[str, Any]) -> list
 
 
 def _build_hotspot(slot: dict[str, Any], template: dict[str, Any], fills: dict[str, Any],
-                   mechanism_slots: dict[str, dict[str, Any]]) -> dict[str, Any]:
+                   mechanism_slots: dict[str, dict[str, Any]],
+                   mechanism_override: dict[str, Any] | None = None) -> dict[str, Any]:
     kind = slot.get("kind")
+    label = _label(slot, template, fills, mechanism_slots)
+    if kind == "mechanism" and mechanism_override and mechanism_override.get("title"):
+        # A bank puzzle can be installed in any compatible mechanism frame;
+        # show the puzzle's own name instead of the frame's old label.
+        label = str(mechanism_override["title"])
     hotspot: dict[str, Any] = {
         "id": str(slot["slot"]),
-        "label": _label(slot, template, fills, mechanism_slots),
+        "label": label,
         "kind": kind,
         "rect": list(slot.get("rect") or []),
     }
@@ -144,6 +151,8 @@ def _build_hotspot(slot: dict[str, Any], template: dict[str, Any], fills: dict[s
             effects.append({"op": "give_item", "item": str(item)})
         if slot.get("flag"):
             effects.append({"op": "set_flag", "flag": str(slot["flag"])})
+        if slot.get("clue"):
+            effects.append({"op": "add_clue", "clue": str(slot["clue"])})
         message = _text(fills, slot.get("message_ref"), slot.get("message"), "")
         if message:
             effects.append({"op": "message", "text": message})
@@ -162,6 +171,8 @@ def _build_hotspot(slot: dict[str, Any], template: dict[str, Any], fills: dict[s
             effects.append({"op": "set_flag", "flag": str(slot["flag"])})
         if slot.get("goal"):
             effects.append({"op": "set_flag", "flag": str(slot["goal"])})
+        if slot.get("clue"):
+            effects.append({"op": "add_clue", "clue": str(slot["clue"])})
         message = _text(fills, slot.get("message_ref"), slot.get("message"), "")
         if message:
             effects.append({"op": "message", "text": message})
@@ -193,11 +204,81 @@ def _resolve_params(params: Any, fills: dict[str, Any], template: dict[str, Any]
     return copy.deepcopy(params)
 
 
-def _build_mechanism(slot: dict[str, Any], fills: dict[str, Any], template: dict[str, Any]) -> dict[str, Any]:
+def _select_layout_bank_entry(
+    slot: dict[str, Any],
+    fills: dict[str, Any],
+    template: dict[str, Any],
+    tier: int,
+) -> tuple[dict[str, Any], Any, str]:
+    """Choose one layout for *tier* from a mechanism's tiered layout bank.
+
+    ``selector_ref`` is a fill slot (usually an integer) so repeated generated
+    variants can rotate through the bank without changing the story template.
+    """
+    bank = slot.get("layout_bank")
+    if not isinstance(bank, dict):
+        raise ValueError("layout_bank must be an object")
+    tiers = bank.get("tiers")
+    if not isinstance(tiers, dict) or not tiers:
+        raise ValueError("layout_bank.tiers must be a non-empty object")
+
+    tier_key = str(tier)
+    group = tiers.get(tier_key)
+    if not isinstance(group, list) or not group:
+        # Validation requires every supported tier, but keep composing safe if a
+        # hand-written template misses one: use the nearest available group.
+        parsed: list[tuple[int, str]] = []
+        for key in tiers:
+            try:
+                parsed.append((int(key), str(key)))
+            except (TypeError, ValueError):
+                continue
+        if not parsed:
+            raise ValueError(f"layout_bank has no usable tier group for tier {tier}")
+        nearest_key = min(parsed, key=lambda item: abs(item[0] - int(tier)))[1]
+        group = tiers.get(nearest_key)
+    if not isinstance(group, list) or not group:
+        raise ValueError(f"layout_bank has no layout for tier {tier}")
+
+    selector_ref = bank.get("selector_ref")
+    selector = 0
+    if isinstance(selector_ref, str) and selector_ref:
+        selector = int(get_fill(fills, selector_ref))
+    entry = group[selector % len(group)]
+    if not isinstance(entry, dict):
+        raise ValueError("layout_bank entry must be an object")
+    params = _resolve_params(entry.get("params") or {}, fills, template)
+    answer_value = copy.deepcopy(entry.get("answer") or [])
+    layout_id = str(entry.get("layout_id") or "")
+    return params, answer_value, layout_id
+
+
+def _build_mechanism(
+    slot: dict[str, Any],
+    fills: dict[str, Any],
+    template: dict[str, Any],
+    tier: int,
+    override: dict[str, Any] | None = None,
+) -> dict[str, Any]:
     mechanism_id = str(slot["slot"])
     mech_type = str(slot.get("type") or "")
-    params = _resolve_params(slot.get("params") or {}, fills, template)
-    answer_value = copy.deepcopy(get_fill(fills, str(slot["answer_ref"])))
+    layout_id = ""
+    puzzle_id = ""
+    if override is not None:
+        # A puzzle-bank draw replaces the mechanism's puzzle instance while the
+        # template keeps ownership of the reward, hotspot and item chain.
+        mech_type = str(override.get("mechanism_type") or mech_type)
+        params = copy.deepcopy(override.get("params") or {})
+        answer_value = copy.deepcopy(override.get("answer") or [])
+        puzzle_id = str(override.get("id") or "")
+    elif slot.get("layout_bank") is not None:
+        params, answer_value, layout_id = _select_layout_bank_entry(slot, fills, template, tier)
+    else:
+        params = _resolve_params(slot.get("params") or {}, fills, template)
+        if "fixed_answer" in slot:
+            answer_value = copy.deepcopy(slot.get("fixed_answer"))
+        else:
+            answer_value = copy.deepcopy(get_fill(fills, str(slot["answer_ref"])))
     if mech_type == "slider":
         if isinstance(answer_value, list):
             answer = [str(x) for x in answer_value]
@@ -218,19 +299,39 @@ def _build_mechanism(slot: dict[str, Any], fills: dict[str, Any], template: dict
             "机关解开了。",
         ),
     }
-    return {
+    type_changed = override is not None and mech_type != str(slot.get("type") or "")
+    reject_message = _text(
+        fills,
+        slot.get("reject_message_ref"),
+        slot.get("reject_message"),
+        "机关没有反应，答案不对。",
+    )
+    if type_changed:
+        # The template's authored reward/reject prose describes its original
+        # mechanism (for example "镜阵把光折回匣中"); when the bank installs a
+        # different mechanism type, keep the reward chain but use neutral text.
+        title = str(override.get("title") or mechanism_id)
+        reward["message"] = f"「{title}」的机关解开了。"
+        reject_message = "机关没有反应，答案不对。"
+    generated_clue = build_mechanism_clue(mech_type, params, answer)
+    if override is not None and isinstance(override.get("clue"), list):
+        generated_clue = [str(line) for line in override["clue"] if str(line).strip()]
+    if slot.get("show_clue", True) is False:
+        generated_clue = []
+    result = {
         "id": mechanism_id,
         "type": mech_type,
         "params": params,
         "answer": answer,
+        "clue": generated_clue,
         "reward": reward,
-        "reject_message": _text(
-            fills,
-            slot.get("reject_message_ref"),
-            slot.get("reject_message"),
-            "机关没有反应，答案不对。",
-        ),
+        "reject_message": reject_message,
     }
+    if layout_id:
+        result["layout_id"] = layout_id
+    if puzzle_id:
+        result["puzzle_id"] = puzzle_id
+    return result
 
 
 def _overlaps(rect: list[float], other: list[float], margin: float = 0.01) -> bool:
@@ -254,6 +355,52 @@ def _place_distractor(existing: list[list[float]], index: int) -> list[float]:
     return ordered[0]
 
 
+def _build_clues(
+    template: dict[str, Any],
+    fills: dict[str, Any],
+    mechanisms: list[dict[str, Any]],
+) -> list[dict[str, Any]]:
+    """Resolve authored clue-card slots.
+
+    A clue slot can copy one derived line from a mechanism (for example the
+    legend or the encoded order) so two independent hotspot branches can feed
+    one lock without displaying the mechanism's clue inline.
+    """
+    by_id = {str(m.get("id")): m for m in mechanisms if m.get("id")}
+    clues: list[dict[str, Any]] = []
+    for index, slot in enumerate(template.get("clue_slots") or []):
+        if not isinstance(slot, dict):
+            continue
+        clue_id = str(slot.get("slot") or slot.get("id") or f"clue_{index + 1}")
+        text = ""
+        mechanism_ref = slot.get("from_mechanism")
+        if mechanism_ref:
+            mechanism = by_id.get(str(mechanism_ref))
+            if mechanism:
+                parts = build_mechanism_clue(
+                    str(mechanism.get("type") or ""),
+                    mechanism.get("params") or {},
+                    [str(x) for x in (mechanism.get("answer") or [])],
+                )
+                part = int(slot.get("part", 0) or 0)
+                if 0 <= part < len(parts):
+                    text = parts[part]
+        else:
+            text = _text(fills, slot.get("text_ref"), slot.get("text"), "")
+        if not text:
+            continue
+        clue = {
+            "id": clue_id,
+            "title": _text(fills, slot.get("title_ref"), slot.get("title"), ""),
+            "text": text,
+            "source": _text(fills, slot.get("source_ref"), slot.get("source"), ""),
+        }
+        if mechanism_ref:
+            clue["mechanism_id"] = str(mechanism_ref)
+        clues.append(clue)
+    return clues
+
+
 def compose_script(
     template: dict[str, Any],
     fills: dict[str, Any],
@@ -264,6 +411,7 @@ def compose_script(
     source: str = "template",
     model: str | None = None,
     template_dir: str | None = None,
+    mechanism_overrides: dict[str, dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
     """Compose a complete SceneScript v1 from a TemplateSpec and fills."""
     template_id = str(template["template_id"])
@@ -272,16 +420,26 @@ def compose_script(
         for slot in (template.get("mechanism_slots") or [])
         if isinstance(slot, dict) and slot.get("slot")
     }
+    overrides = mechanism_overrides or {}
     mechanisms = [
-        _build_mechanism(slot, fills, template)
+        _build_mechanism(slot, fills, template, tier, overrides.get(str(slot.get("slot") or "")))
         for slot in (template.get("mechanism_slots") or [])
         if isinstance(slot, dict)
     ]
     hotspots = [
-        _build_hotspot(slot, template, fills, mechanism_slots)
+        _build_hotspot(
+            slot,
+            template,
+            fills,
+            mechanism_slots,
+            overrides.get(str(slot.get("mechanism") or ""))
+            if slot.get("kind") == "mechanism"
+            else None,
+        )
         for slot in (template.get("hotspot_slots") or [])
         if isinstance(slot, dict)
     ]
+    clues = _build_clues(template, fills, mechanisms)
 
     goals: list[str] = []
     for slot in template.get("hotspot_slots") or []:
@@ -374,6 +532,7 @@ def compose_script(
         "rooms": [room],
         "items": items,
         "mechanisms": mechanisms,
+        "clues": clues,
         "goals": goals,
         "narrative": {
             "intro": intro,

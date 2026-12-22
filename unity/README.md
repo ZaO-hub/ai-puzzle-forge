@@ -3,7 +3,7 @@
 本目录是可直接用 Unity 2022.3 LTS 打开的项目。当前包含三条线：
 
 - **M1 场景引擎**：`SceneScript v1` 数据驱动的夜间场景，本地单机，可离线运行；
-- **M2 周目循环**：菜单 → 夜晚 → 日/周期结算 → 4 结局、灯油、问卷、埋点与本地缓存（默认 Mock，可切换 M3 接口）；
+- **M2 周目循环**：菜单 → 夜晚 → 日/周期结算 → 4 结局、灯油、问卷、埋点与本地缓存（默认走真实 M3 API，可切 Mock）；
 - **P0 后端联机线**：后端作答、计时、埋点与离线兜底（`Core/`、`Runtime/`、`UI/`），需要 API Key。
 
 M1 的字段契约以 [`docs/work-packages/00-shared-contracts.md`](../docs/work-packages/00-shared-contracts.md) §6/§8 为准。
@@ -11,24 +11,36 @@ M1 的字段契约以 [`docs/work-packages/00-shared-contracts.md`](../docs/work
 ## M1：数据驱动的夜间场景（推荐先玩这个）
 
 - 打开 **`Assets/Scenes/Night1.unity`**，直接点 Play。
-- 入口是 `NightSceneBootstrap`，默认从 `Resources/night_scripts/night1.json` 加载脚本，再创建
-  `SceneRuntime` + `SceneView`。**不再有 `Night1Controller`**，第一夜流程完全由 JSON 驱动。
+- 入口是 `NightSceneBootstrap`，默认从 `night_catalogs/night1` 的变体目录中随机加载一套第一夜脚本，
+  再创建 `SceneRuntime` + `SceneView`。**不再有 `Night1Controller`**，第一夜流程完全由 JSON 驱动。
 - 场景在运行时由代码生成：房间剪影、热点、物品栏、消息栏、三级提示、开场/结局弹层、
-  三种机关面板（符号锁 / 开关序列 / 滑块）。
+  四种机关面板（光路镜阵 / 符号锁 / 开关序列 / 滑块）。
 - 不需要后端、API Key 或美术资源；答案按 P1 约定放在本地脚本里。
 - 想重建场景：菜单 `PuzzleForge > Setup Night 1 Scene`。
 - 操作：点场景物件观察/拾取；点物品栏选中道具，再点场景物件使用；再点一次已选中的道具查看说明。
-- 攻略（测试用）：撬棍 → 撬工具箱 → 螺丝刀 → 拆潮汐图 → 灯芯 + 符号便条（△ ○ □）→
-  符号锁开抽屉拿煤油 → 灯：装灯芯、倒煤油、点火 → 提灯 → 放上信号台。
+- 重开时镜阵会变：`Resources/night_catalogs/night1.json` 的 `variants` 列出 `night1` 与
+  `night1_v2`–`night1_v4` 四套 tier 1 同剧情、不同光路布局的脚本，`NightSceneBootstrap`
+  每次进入场景随机选一套；同一 catalog 的 `entries` 还有 tier 2–6 变体供 Mock Run 使用。
+- 镜阵表现：光束是真实的线段光路（不是只亮格子）、镜片用旋转斜线表示并做 90° 过渡、
+  照到目标时目标有脉冲光晕，错误确认时光束短暂闪红。
+- 手记：底栏的 `手记` 按钮打开本夜线索卡。`example_multirooms` 的潮汐室刻痕与配电室
+  旧纸条分别收集两条线索，按钮显示 `手记 2/2`；每张卡会显示 `用于机关：…`。线索卡随
+  `SceneState` 快照保存，切脚本时重置；没有关联机关或无法收集的线索会被校验器拒绝。
+- 攻略（测试用）：撬棍 → 撬工具箱 → 螺丝刀 → 拆潮汐图 → 灯芯 → 转动光路镜匣的镜片拿煤油 →
+  灯：装灯芯、倒煤油、点火 → 提灯 → 放上信号台。
 
-第一夜的 6 个关键阶段（拾撬棍、开工具箱、拆图、开锁、点灯、放灯）在脚本中对应
+第一夜的 6 个关键阶段（拾撬棍、开工具箱、拆图、解镜阵、点灯、放灯）在脚本中对应
 8 次最小交互动作，`meta.step_count` 记录的是后者。
 
-## M2：无尽守夜周目循环（Mock 可离线跑通）
+## M2：无尽守夜周目循环（真实 API 默认，Mock 可离线）
 
 - 打开 **`Assets/Scenes/Run.unity`**，直接点 Play。入口是 `RunSceneBootstrap`，
-  默认 `Use Mock = true`，走 `Resources/run_mock/mock_config.json` 与本地
-  `MockRunApi`，**不需要后端或 API Key**。
+  默认 `Use Mock = false`，走真实 `/v1/runs` API；请先启动后端
+  （`cd server && python -m uvicorn app.main:app --port 8077`，`ApiConfig.asset` 已指向该地址和开发 Key）。
+- 后端每个新天会按当前 `run_id / day / tier / cycle` **实时生成**一条新场景脚本，
+  并优先换模板、换机关组合；同一局内已用 `script_id` 不重复，线索卡必须关联到机关并实际可收集。
+- 没有后端时可临时勾选 `RunScene` 的 `Use Mock`：走 `Resources/run_mock/mock_config.json`
+  与本地 `MockRunApi`，不需要 API Key。
 - 流程：`Menu`（开始守夜 / 继续守夜）→ `Day`（M1 SceneView + sortingOrder=10 的
   M2 顶栏）→ 本夜完成弹层（可选问卷：简单 / 适中 / 困难 / 跳过）→ `DaySummary`
   → 第 5/10/15 天 `CycleSummary` → 第 16 天起无周期总结 → `Ending`（4 结局）。
@@ -38,9 +50,13 @@ M1 的字段契约以 [`docs/work-packages/00-shared-contracts.md`](../docs/work
 - M1 的底部提示/重开按钮会被隐藏（`SetBottomActionButtonsVisible(false)`），M1 自动
   记忆/结局弹层被关闭（`SetNarrativeEndingEnabled(false)`），M2 弹层打开时锁定 M1
   输入（`SetInputEnabled(false)`）。
-- Mock 模式用 `night_scripts/night1` 与 `night_scripts/example_multirooms` 按天交替
-  作为当日脚本，并同步写入脚本的 `day / cycle / tier`；分数、灯油、周期、难度档与
-  结局按共享契约在 `MockRunApi` 内模拟，状态存 `PlayerPrefs`（重启可继续）。
+- Mock 模式第 1 天固定走 `night_scripts/night1` 的 tier 1 教学变体；第 2 天起从
+  `Resources/night_mock/` 的 57 条生成脚本 + `example_multirooms` 组成的 deck 中选，
+  按当前 `tier`/`cycle`、最近模板和机制组合去重；同一周目内不会重复脚本，同一天内
+  `GetDay` 与 `CompleteDay` 选到同一脚本。分数、灯油、周期、难度档与结局仍在
+  `MockRunApi` 内模拟，状态存 `PlayerPrefs`（重启可继续）。
+- 第 1 天的 `night1` 变体仍通过 `night_catalogs/night1` 选择；新周目会换阵并避开
+  上一次同 tier 的选择。`MockRunApi` 会把已经用过的脚本记入本局记录，池耗尽才回退。
 - **快速触发 4 个结局**：选中场景里的 `RunScene`，在 Inspector 的 `Mock Outcome` 填
   `force_end_1` / `force_end_2` / `force_end_3` / `force_end_4`（或修改
   `Resources/run_mock/mock_config.json` 的 `mode`）：
@@ -53,8 +69,8 @@ M1 的字段契约以 [`docs/work-packages/00-shared-contracts.md`](../docs/work
   （当前日 payload、SceneState 快照、当日 metrics 计数、RunState、待补交结算）。同一天恢复时
   场景状态与 metrics 计数一并恢复，不会因为重进已完成快照而提交空 metrics 导致低分；
   断网时用缓存继续当前日，`/complete` 失败会保存待提交请求，下次启动/继续时先幂等重试。
-- **切换到 M3 真实接口**：选中 `RunScene`，取消勾选 `Use Mock`；`Api Config` 已指向
-  `Assets/PuzzleForge/ApiConfig.asset`，填入 API Key 即可，代码无需改动
+- **切回 Mock / 真实接口**：真实接口是 `Run.unity` 的默认；如需离线测试再勾选 `Use Mock`。
+  `Api Config` 指向 `Assets/PuzzleForge/ApiConfig.asset`，填入 API Key 即可，代码无需改动
   （`RunSceneBootstrap` 会创建 `PuzzleForgeClient` + `HttpRunApi` + `TelemetryBuffer`）。
 - 重建场景：菜单 `PuzzleForge > Setup Run Scene`。
 - 自测：
@@ -72,8 +88,18 @@ M1 的字段契约以 [`docs/work-packages/00-shared-contracts.md`](../docs/work
 - **替换第一夜**：修改 `night1.json` 即可，不用改 C#；要换文件则在场景里选中
   `NightScene` 的 `NightSceneBootstrap`，把 `Script Resource Path` 设为
   `night_scripts/你的文件名`（不带 `.json`）。
-- **多房间示例**：`example_multirooms.json` 包含 2 个房间、`switch_sequence` 与 `slider`。
-  把 `Script Resource Path` 临时改成 `night_scripts/example_multirooms` 即可试玩。
+- **变体目录**：`Resources/night_catalogs/<脚本名>.json`（如 `night1.json`）列出同主题的
+  多个脚本；`NightSceneBootstrap` 启动时随机选一个。显式加载具体 variant 路径时不会套用目录。
+  生成端则由模板的 `layout_bank` 按 tier 自动选择镜阵布局；生成批处理默认会按每组布局数
+  自动铺满（`lighthouse_hall_v1` 每个 tier 自动生成 4 条），生成报告带 `layout_ids` 分布。
+- **模板线索链**：`tool_room_v1` 把拉闸图例/刻痕顺序拆成手记卡；`signal_room_v1` 把符号盘
+  图例/顺序拆成手记卡；两者都设置 `show_clue=false`，机关面板不再直接给答案。
+- **Mock 脚本池**：`Resources/night_mock/` 存放离线生成器产出的 57 条脚本
+  （6 个模板 × tier/cycle），`Run.unity` 第 2 天起从中抽取；`example_multirooms` 也在池内。
+  生成池的 `script_id` 唯一，Mock 和真实后端都会避免同一周目内重复。
+- **多房间示例**：`example_multirooms.json` 包含 2 个房间、`switch_sequence` 与 `slider`，
+  以及两条分别来自潮汐室和配电室的线索卡；把 `Script Resource Path` 临时改成
+  `night_scripts/example_multirooms` 可单独试玩。
 - **坐标**：`rect = [x, y, w, h]` 是相对 1920×1080 场景区的归一化坐标，原点左上，y 向下。
   `SceneView.ApplyHotspotRect` 负责换算：
   `x_px = (x + w/2 - 0.5) * 1920`，`y_px = (0.5 - (y + h/2)) * 1080`。
@@ -90,14 +116,15 @@ M1 的字段契约以 [`docs/work-packages/00-shared-contracts.md`](../docs/work
 
 ## 本地校验与自测
 
-- 菜单 `PuzzleForge > Validate Night Scripts`：扫描 `Resources/night_scripts/`，逐文件输出
-  错误/警告，包含引用完整性、`rect` 范围、答案合法性、BFS 可达性、答案泄漏检查。
+- 菜单 `PuzzleForge > Validate Night Scripts`：扫描 `Resources/night_scripts/`、
+  `Resources/night_variants/` 与 `Resources/night_mock/`，逐文件输出错误/警告，包含引用完整性、
+  `rect` 范围、答案合法性、BFS 可达性、答案泄漏检查。
 - 菜单 `PuzzleForge > Run Night Runtime Self Tests`：跑第一夜全流程、分支规则、
   Snapshot/Restore、多房间 / 开关 / 滑块、错误脚本校验等编辑器自测。
 - 菜单 `PuzzleForge > Run Night View Smoke Tests`：不进入 Play Mode 也构建一遍 uGUI
-  （房间、热点、弹层、三个机关面板、Resources 加载与换脚本重建），用于快速定位 UI 构建异常。
+  （房间、热点、弹层、四个机关面板、Resources 加载与换脚本重建），用于快速定位 UI 构建异常。
 - 菜单 `PuzzleForge > Run Night Play Mode Smoke Test`：真正进入 Play Mode，打开
-  `Night1.unity`，通过真实 `SceneView` 回调走完第一夜全流程（含开场、符号锁、结局弹层）。
+  `Night1.unity`，通过真实 `SceneView` 回调走完第一夜全流程（含开场、光路镜阵、结局弹层）。
 - 命令行（在 `unity/` 工程根目录执行）：
 
 ```powershell
@@ -137,6 +164,9 @@ Assets/Scripts/PuzzleForge/
 │   ├── SymbolLockPanel.cs
 │   ├── SwitchSequencePanel.cs
 │   ├── SliderPanel.cs
+│   ├── MirrorLightPanel.cs
+│   ├── MirrorLightSolver.cs
+│   ├── NightVariantCatalog.cs
 │   ├── NightSceneBootstrap.cs    # 场景入口
 │   ├── SceneScriptValidator.cs   # 本地校验器（运行时也可用）
 │   ├── HotspotBehaviour.cs       # 悬停高亮/缩放
@@ -169,12 +199,15 @@ Assets/Scripts/PuzzleForge/
 Assets/Resources/night_scripts/
 ├── night1.json               # 第一夜数据化
 └── example_multirooms.json   # 多房间 + 开关序列 + 滑块示例
+Assets/Resources/night_variants/  # Night1 tier 1–6 变体
+Assets/Resources/night_mock/      # 57 条离线生成脚本（Mock deck）
+Assets/Resources/night_catalogs/  # 变体目录
 Assets/Resources/run_mock/
 └── mock_config.json          # Mock 模式/脚本资源列表
 Assets/Scenes/
 ├── Main.unity                # P0 联机线
 ├── Night1.unity              # M1 单夜回归
-└── Run.unity                 # M2 周目入口（默认 Mock）
+└── Run.unity                 # M2 周目入口（默认真实 API；可切 Mock）
 ```
 
 ## 给 M2 的接口说明

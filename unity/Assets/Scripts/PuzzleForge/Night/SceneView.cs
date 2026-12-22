@@ -29,8 +29,10 @@ namespace PuzzleForge.Night
         private GameObject _introOverlay;
         private GameObject _endingOverlay;
         private GameObject _mechanismOverlay;
+        private GameObject _notebookOverlay;
         private Text _endingBodyText;
         private Text _endingTitleText;
+        private Text _notebookBody;
 
         private readonly List<RectTransform> _roomRoots = new List<RectTransform>();
         private readonly List<Image> _roomTabImages = new List<Image>();
@@ -44,6 +46,8 @@ namespace PuzzleForge.Night
         private string _activeMechanismId;
         private Button _hintButton;
         private Button _restartButton;
+        private Button _notebookButton;
+        private Text _notebookButtonLabel;
         private bool _inputEnabled = true;
         private bool _bottomActionButtonsVisible = true;
         private bool _narrativeEndingEnabled = true;
@@ -63,6 +67,10 @@ namespace PuzzleForge.Night
             if (_raycaster != null)
             {
                 _raycaster.enabled = enabled;
+            }
+            if (!enabled)
+            {
+                CloseNotebook();
             }
         }
 
@@ -155,6 +163,7 @@ namespace PuzzleForge.Night
             BuildIntroOverlay();
             BuildEndingOverlay();
             BuildMechanismOverlay();
+            BuildNotebookOverlay();
 
             ShowRoom(0);
             RefreshView(false);
@@ -185,12 +194,16 @@ namespace PuzzleForge.Night
             _introOverlay = null;
             _endingOverlay = null;
             _mechanismOverlay = null;
+            _notebookOverlay = null;
             _endingBodyText = null;
             _endingTitleText = null;
+            _notebookBody = null;
             _activePanel = null;
             _activeMechanismId = null;
             _hintButton = null;
             _restartButton = null;
+            _notebookButton = null;
+            _notebookButtonLabel = null;
 
             _roomRoots.Clear();
             _roomTabImages.Clear();
@@ -544,6 +557,10 @@ namespace PuzzleForge.Night
             _restartButton = SceneUi.MakeButton(bottom, "RestartButton", "重开",
                 new Vector2(0f, 0f), new Vector2(206f, 26f), new Vector2(150f, 58f),
                 new Color(0.30f, 0.26f, 0.20f), 26, RestartNight);
+            _notebookButton = SceneUi.MakeButton(bottom, "NotebookButton", "手记",
+                new Vector2(0f, 0f), new Vector2(372f, 26f), new Vector2(150f, 58f),
+                new Color(0.24f, 0.22f, 0.36f), 26, OnNotebook);
+            _notebookButtonLabel = _notebookButton.GetComponentInChildren<Text>();
             _hintButton.gameObject.SetActive(_bottomActionButtonsVisible);
             _restartButton.gameObject.SetActive(_bottomActionButtonsVisible);
 
@@ -625,6 +642,123 @@ namespace PuzzleForge.Night
             _mechanismOverlay.SetActive(false);
         }
 
+        private void BuildNotebookOverlay()
+        {
+            var rt = SceneUi.FullImage("NotebookOverlay", _canvas.transform,
+                new Color(0.02f, 0.03f, 0.05f, 0.94f), null, true);
+            _notebookOverlay = rt.gameObject;
+
+            var panelRt = SceneUi.Centered("NotebookPanel", rt.rectTransform, Vector2.zero,
+                new Vector2(1240f, 780f));
+            SceneUi.AddImage(panelRt, new Color(0.09f, 0.11f, 0.15f, 1f), null, true);
+            SceneUi.Shape(panelRt, "NotebookBorder", new Vector2(0f, 386f),
+                new Vector2(1240f, 5f), new Color(0.24f, 0.34f, 0.46f));
+
+            var titleRt = SceneUi.Centered("Title", panelRt, new Vector2(0f, 330f),
+                new Vector2(1120f, 70f));
+            SceneUi.Label(titleRt, "守夜手记", 44, SceneUi.ColLamp, TextAnchor.MiddleCenter);
+
+            var subRt = SceneUi.Centered("Subtitle", panelRt, new Vector2(0f, 280f),
+                new Vector2(1120f, 42f));
+            SceneUi.Label(subRt, "本夜写下来的线索、图例和刻痕", 22, SceneUi.ColDim,
+                TextAnchor.MiddleCenter);
+
+            var bodyRt = SceneUi.Centered("Body", panelRt, new Vector2(0f, -30f),
+                new Vector2(1120f, 500f));
+            _notebookBody = SceneUi.Label(bodyRt, "", 25, SceneUi.ColText, TextAnchor.UpperLeft);
+
+            SceneUi.MakeButton(panelRt, "CloseNotebookButton", "合上",
+                new Vector2(0.5f, 0.5f), new Vector2(0f, -330f), new Vector2(220f, 62f),
+                new Color(0.30f, 0.32f, 0.40f), 26, CloseNotebook);
+
+            _notebookOverlay.SetActive(false);
+        }
+
+        private void OnNotebook()
+        {
+            if (_notebookOverlay == null || _runtime == null)
+            {
+                return;
+            }
+            RefreshNotebookText();
+            _notebookOverlay.SetActive(true);
+        }
+
+        private void CloseNotebook()
+        {
+            if (_notebookOverlay != null)
+            {
+                _notebookOverlay.SetActive(false);
+            }
+        }
+
+        private void RefreshNotebookText()
+        {
+            if (_notebookBody == null || _runtime == null || _runtime.Script == null)
+            {
+                return;
+            }
+            var clues = _runtime.Script.clues;
+            if (clues == null || clues.Length == 0)
+            {
+                _notebookBody.text = "手记还是空的。\n\n这一夜没有可以抄下来的文字线索。";
+                return;
+            }
+            var lines = new List<string>();
+            for (var i = 0; i < clues.Length; i++)
+            {
+                var clue = clues[i];
+                if (clue == null || string.IsNullOrEmpty(clue.id) || !_runtime.HasClue(clue.id))
+                {
+                    continue;
+                }
+                var line = "【" + (string.IsNullOrEmpty(clue.title) ? "线索" : clue.title) + "】\n" +
+                           (clue.text ?? "");
+                var usage = MechanismDisplayName(clue.mechanism_id);
+                if (!string.IsNullOrEmpty(usage))
+                {
+                    line += "\n用于机关：" + usage;
+                }
+                if (!string.IsNullOrEmpty(clue.source))
+                {
+                    line += "\n—— " + clue.source;
+                }
+                lines.Add(line);
+            }
+            _notebookBody.text = lines.Count > 0
+                ? string.Join("\n\n", lines.ToArray())
+                : "还没有记下任何线索。\n\n继续查看场景里的墙面、纸张和旧物。";
+        }
+
+        private string MechanismDisplayName(string mechanismId)
+        {
+            if (string.IsNullOrEmpty(mechanismId) || _runtime == null || _runtime.Script == null)
+            {
+                return "";
+            }
+            var script = _runtime.Script;
+            if (script.rooms != null)
+            {
+                for (var r = 0; r < script.rooms.Length; r++)
+                {
+                    var room = script.rooms[r];
+                    if (room == null || room.hotspots == null)
+                    {
+                        continue;
+                    }
+                    for (var h = 0; h < room.hotspots.Length; h++)
+                    {
+                        var hotspot = room.hotspots[h];
+                        if (hotspot != null && hotspot.mechanism_id == mechanismId)
+                        {
+                            return string.IsNullOrEmpty(hotspot.label) ? mechanismId : hotspot.label;
+                        }
+                    }
+                }
+            }
+            return mechanismId;
+        }
+
         // ------------------------------------------------------------- visibility
 
         private void RefreshView(bool syncMessage)
@@ -645,6 +779,7 @@ namespace PuzzleForge.Night
             }
 
             RefreshInventory();
+            RefreshNotebookButton();
             if (syncMessage && !string.IsNullOrEmpty(_runtime.LastMessage))
             {
                 SetStatus(_runtime.LastMessage);
@@ -677,6 +812,18 @@ namespace PuzzleForge.Night
                     _slotLabels[i].gameObject.SetActive(false);
                 }
             }
+        }
+
+        private void RefreshNotebookButton()
+        {
+            if (_notebookButtonLabel == null || _runtime == null)
+            {
+                return;
+            }
+            var total = _runtime.ClueTotal;
+            _notebookButtonLabel.text = total > 0
+                ? "手记 " + _runtime.CollectedClueCount + "/" + total
+                : "手记";
         }
 
         private void SetStatus(string message)
@@ -772,6 +919,7 @@ namespace PuzzleForge.Night
                 return;
             }
 
+            CloseNotebook();
             CloseMechanismPanel();
             _activeMechanismId = mechanism.id;
             _activePanel = MechanismPanelFactory.Create(mechanism, _mechanismOverlay.transform, displayName,
@@ -835,6 +983,7 @@ namespace PuzzleForge.Night
             {
                 return;
             }
+            CloseNotebook();
             if (_endingTitleText != null)
             {
                 _endingTitleText.text = _script.day > 0 ? "第 " + _script.day + " 夜 · 完" : "完";
@@ -866,6 +1015,7 @@ namespace PuzzleForge.Night
                 return;
             }
             _runtime.Reset();
+            CloseNotebook();
             CloseMechanismPanel();
             if (_endingOverlay != null)
             {

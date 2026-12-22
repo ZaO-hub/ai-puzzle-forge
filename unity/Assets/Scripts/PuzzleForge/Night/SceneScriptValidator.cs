@@ -130,7 +130,7 @@ namespace PuzzleForge.Night
         {
             "lighthouse_hall", "tool_room", "tide_room", "stairwell", "power_room", "signal_room"
         };
-        private static readonly string[] KnownMechanismTypes = { "symbol_lock", "switch_sequence", "slider" };
+        private static readonly string[] KnownMechanismTypes = { "symbol_lock", "switch_sequence", "slider", "mirror_light" };
 
         private sealed class FlagReference
         {
@@ -168,12 +168,52 @@ namespace PuzzleForge.Night
             var roomIds = new HashSet<string>();
             var hotspotIds = new HashSet<string>();
             var flagProducers = new HashSet<string>();
+            var clueIds = new HashSet<string>();
+            var clueProducers = new HashSet<string>();
+            var clueMechanismRefs = new List<KeyValuePair<string, string>>();
             var itemSources = new HashSet<string>();
             var itemUses = new Dictionary<string, string>();
             var requiresRefs = new List<FlagReference>();
             var forbidsRefs = new List<FlagReference>();
             var referencedMechanisms = new HashSet<string>();
             var hotspotCount = 0;
+
+            // -------------------------------------------------------------- clues
+            if (script.clues != null)
+            {
+                for (var i = 0; i < script.clues.Length; i++)
+                {
+                    var clue = script.clues[i];
+                    var location = "clues[" + i + "]";
+                    if (clue == null)
+                    {
+                        report.Error("clue.null", "线索不能为 null。", location);
+                        continue;
+                    }
+                    if (string.IsNullOrEmpty(clue.id))
+                    {
+                        report.Error("clue.id", "线索 id 不能为空。", location);
+                        continue;
+                    }
+                    if (!clueIds.Add(clue.id))
+                    {
+                        report.Error("clue.duplicate", "线索 id 重复：" + clue.id, location);
+                    }
+                    if (string.IsNullOrEmpty(clue.text))
+                    {
+                        report.Error("clue.text", "线索 text 不能为空。", location);
+                    }
+                    if (string.IsNullOrEmpty(clue.mechanism_id))
+                    {
+                        report.Error("clue.mechanism", "线索需要 mechanism_id。", location);
+                    }
+                    else
+                    {
+                        clueMechanismRefs.Add(
+                            new KeyValuePair<string, string>(clue.id, clue.mechanism_id));
+                    }
+                }
+            }
 
             // ------------------------------------------------------------- items
             if (script.items != null)
@@ -225,6 +265,43 @@ namespace PuzzleForge.Night
                     }
 
                     ValidateMechanism(report, mechanism, location, itemIds, flagProducers, itemSources);
+                }
+            }
+
+            var clueCardsByMechanism = new Dictionary<string, List<string>>();
+            for (var i = 0; i < clueMechanismRefs.Count; i++)
+            {
+                var reference = clueMechanismRefs[i];
+                if (!mechanismIds.Contains(reference.Value))
+                {
+                    report.Error("clue.mechanism_unknown",
+                        "线索引用了不存在的机关：" + reference.Value, "clues");
+                    continue;
+                }
+                List<string> list;
+                if (!clueCardsByMechanism.TryGetValue(reference.Value, out list))
+                {
+                    list = new List<string>();
+                    clueCardsByMechanism[reference.Value] = list;
+                }
+                list.Add(reference.Key);
+            }
+            if (script.mechanisms != null)
+            {
+                for (var i = 0; i < script.mechanisms.Length; i++)
+                {
+                    var mechanism = script.mechanisms[i];
+                    if (mechanism == null || string.IsNullOrEmpty(mechanism.id))
+                    {
+                        continue;
+                    }
+                    List<string> list;
+                    if (clueCardsByMechanism.TryGetValue(mechanism.id, out list) &&
+                        mechanism.clue != null && mechanism.clue.Length > 0)
+                    {
+                        report.Error("mechanism.clue_duplicate",
+                            "机关同时有手记线索卡和面板线索：" + mechanism.id, "mechanisms");
+                    }
                 }
             }
 
@@ -298,7 +375,7 @@ namespace PuzzleForge.Night
                         CollectFlagRefs(hotspot.requires, requiresRefs, location + ".requires");
                         CollectFlagRefs(hotspot.forbids, forbidsRefs, location + ".forbids");
                         CheckEffects(report, hotspot.effects, location + ".effects", itemIds, flagProducers,
-                            itemSources, itemUses);
+                            itemSources, itemUses, clueIds, clueProducers);
 
                         if (hotspot.kind == "mechanism")
                         {
@@ -366,7 +443,7 @@ namespace PuzzleForge.Night
                             }
 
                             CheckEffects(report, rule.effects, ruleLocation + ".effects", itemIds, flagProducers,
-                                itemSources, itemUses);
+                                itemSources, itemUses, clueIds, clueProducers);
                         }
                     }
                 }
@@ -429,6 +506,14 @@ namespace PuzzleForge.Night
                 {
                     report.Warning("mechanism.unreferenced",
                         "机关没有被任何 mechanism 热点引用：" + mechanismId, "mechanisms");
+                }
+            }
+
+            foreach (var clueId in clueIds)
+            {
+                if (!clueProducers.Contains(clueId))
+                {
+                    report.Error("clue.unproducible", "线索没有被任何 add_clue 效果收集：" + clueId, "clues");
                 }
             }
 
@@ -522,6 +607,32 @@ namespace PuzzleForge.Night
                         else
                         {
                             itemSources.Add(itemId);
+                        }
+                    }
+                }
+            }
+
+            if (mechanism.clue != null)
+            {
+                for (var i = 0; i < mechanism.clue.Length; i++)
+                {
+                    if (string.IsNullOrEmpty(mechanism.clue[i]))
+                    {
+                        report.Error("mechanism.clue", "clue 不能包含空行。", location);
+                    }
+                }
+                if (mechanism.answer != null && mechanism.answer.Length >= 2)
+                {
+                    var joined = string.Concat(mechanism.answer);
+                    if (!string.IsNullOrEmpty(joined))
+                    {
+                        for (var i = 0; i < mechanism.clue.Length; i++)
+                        {
+                            if (!string.IsNullOrEmpty(mechanism.clue[i]) &&
+                                mechanism.clue[i].Contains(joined))
+                            {
+                                report.Error("mechanism.clue", "clue 不得直接包含完整答案。", location);
+                            }
                         }
                     }
                 }
@@ -655,6 +766,123 @@ namespace PuzzleForge.Night
                                         "slider 的 answer 不在步进点上：" + mechanism.answer[0], location);
                                 }
                             }
+                        }
+                    }
+                    break;
+
+                case "mirror_light":
+                    if (p.cols <= 0 || p.rows <= 0)
+                    {
+                        report.Error("mirror_light.grid", "cols/rows 必须大于 0。", location + ".params");
+                    }
+                    if (p.cols > 8 || p.rows > 8 || p.cols * p.rows > 49)
+                    {
+                        report.Error("mirror_light.grid", "镜阵网格过大；当前面板上限为 7×7 或 49 格。",
+                            location + ".params");
+                    }
+                    if (p.start == null)
+                    {
+                        report.Error("mirror_light.start", "start 缺失。", location + ".params");
+                    }
+                    if (p.target == null)
+                    {
+                        report.Error("mirror_light.target", "target 缺失。", location + ".params");
+                    }
+                    if (p.start != null && p.target != null &&
+                        p.start.row == p.target.row && p.start.col == p.target.col)
+                    {
+                        report.Error("mirror_light.start", "start 与 target 不能是同一格。", location + ".params");
+                    }
+                    if (p.mirrors == null || p.mirrors.Length == 0)
+                    {
+                        report.Error("mirror_light.mirrors", "至少需要一面可旋转镜片。", location + ".params");
+                    }
+                    else if (p.mirrors.Length > 10)
+                    {
+                        report.Error("mirror_light.mirrors", "镜片数量超过 10 面，当前求解/面板不支持。",
+                            location + ".params");
+                    }
+                    if (p.mirrors != null)
+                    {
+                        var cells = new HashSet<int>();
+                        var ids = new HashSet<string>();
+                        for (var i = 0; i < p.mirrors.Length; i++)
+                        {
+                            var mirror = p.mirrors[i];
+                            if (mirror == null || string.IsNullOrEmpty(mirror.id))
+                            {
+                                report.Error("mirror_light.mirror", "镜片需要 id。", location + ".params");
+                                continue;
+                            }
+                            if (!ids.Add(mirror.id))
+                            {
+                                report.Error("mirror_light.mirror", "镜片 id 重复：" + mirror.id, location + ".params");
+                            }
+                            if (mirror.row < 0 || mirror.row >= p.rows || mirror.col < 0 || mirror.col >= p.cols)
+                            {
+                                report.Error("mirror_light.mirror", "镜片超出网格：" + mirror.id,
+                                    location + ".params");
+                                continue;
+                            }
+                            var cell = (mirror.row * p.cols) + mirror.col;
+                            if (!cells.Add(cell))
+                            {
+                                report.Error("mirror_light.mirror", "镜片位置重复：" + mirror.id,
+                                    location + ".params");
+                            }
+                            if (p.start != null && mirror.row == p.start.row && mirror.col == p.start.col)
+                            {
+                                report.Error("mirror_light.mirror", "镜片不能放在 start 上：" + mirror.id,
+                                    location + ".params");
+                            }
+                            if (p.target != null && mirror.row == p.target.row && mirror.col == p.target.col)
+                            {
+                                report.Error("mirror_light.mirror", "镜片不能放在 target 上：" + mirror.id,
+                                    location + ".params");
+                            }
+                        }
+                    }
+                    if (p.start != null)
+                    {
+                        if (p.start.row < 0 || p.start.row >= p.rows || p.start.col < 0 || p.start.col >= p.cols)
+                        {
+                            report.Error("mirror_light.start", "start 超出网格。", location + ".params");
+                        }
+                        if (p.start.dir != "N" && p.start.dir != "E" && p.start.dir != "S" &&
+                            p.start.dir != "W")
+                        {
+                            report.Error("mirror_light.start", "start.dir 必须是 N/E/S/W。", location + ".params");
+                        }
+                    }
+                    if (p.target != null &&
+                        (p.target.row < 0 || p.target.row >= p.rows || p.target.col < 0 || p.target.col >= p.cols))
+                    {
+                        report.Error("mirror_light.target", "target 超出网格。", location + ".params");
+                    }
+                    if (mechanism.answer == null || p.mirrors == null ||
+                        mechanism.answer.Length != p.mirrors.Length)
+                    {
+                        report.Error("mirror_light.answer", "answer 长度必须等于镜片数量。", location);
+                    }
+                    else
+                    {
+                        for (var i = 0; i < mechanism.answer.Length; i++)
+                        {
+                            if (mechanism.answer[i] != "/" && mechanism.answer[i] != "\\")
+                            {
+                                report.Error("mirror_light.answer",
+                                    "answer 只能包含 '/' 或 '\\\\'。", location);
+                            }
+                        }
+                        if (p.start != null && p.target != null && p.mirrors.Length > 0 &&
+                            !MirrorLightSolver.IsSolved(p, mechanism.answer))
+                        {
+                            report.Error("mirror_light.answer", "answer 无法让光束到达 target。", location);
+                        }
+                        else if (p.start != null && p.target != null && p.mirrors.Length > 0 &&
+                                 MirrorLightSolver.SolutionCount(p, 2) > 1)
+                        {
+                            report.Error("mirror_light.answer", "镜阵存在多个解，答案不唯一。", location);
                         }
                     }
                     break;
@@ -793,7 +1021,7 @@ namespace PuzzleForge.Night
 
         private static void CheckEffects(SceneValidationReport report, Effect[] effects, string location,
             HashSet<string> itemIds, HashSet<string> flagProducers, HashSet<string> itemSources,
-            Dictionary<string, string> itemUses)
+            Dictionary<string, string> itemUses, HashSet<string> clueIds, HashSet<string> clueProducers)
         {
             if (effects == null)
             {
@@ -865,6 +1093,21 @@ namespace PuzzleForge.Night
                         if (string.IsNullOrEmpty(effect.text))
                         {
                             report.Error("effect.text", "message 缺少 text。", effectLocation);
+                        }
+                        break;
+
+                    case "add_clue":
+                        if (string.IsNullOrEmpty(effect.clue))
+                        {
+                            report.Error("effect.clue", "add_clue 缺少 clue。", effectLocation);
+                        }
+                        else if (!clueIds.Contains(effect.clue))
+                        {
+                            report.Error("effect.clue", "add_clue 引用了不存在的线索：" + effect.clue, effectLocation);
+                        }
+                        else
+                        {
+                            clueProducers.Add(effect.clue);
                         }
                         break;
 

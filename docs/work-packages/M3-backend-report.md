@@ -1,5 +1,7 @@
 # M3 · 后端 Run / 评分 / 自适应 / 结局实现报告
 
+> **后续更新：** 服务端现在默认按天生成新脚本，Unity `Run.unity` 也默认接真实 API；见 [真实 API 按天生成报告](../../reports/puzzle-api-on-demand-report.md)。本文测试数字为 M3 当时结果。
+
 | 项 | 值 |
 | --- | --- |
 | 日期 | 2026-12-21 |
@@ -93,10 +95,10 @@ DayScore = 100 × (0.35×C + 0.25×T + 0.15×H + 0.15×M + 0.10×I)
 
 ### 3.1 选择顺序
 
-1. `status=active` 且 `tier == 当日 tier`，优先未在 `used_script_ids` 中使用；
+1. `status=active`，按 tier 距离由近到远寻找尚未出现在 `used_script_ids` 的脚本；
 2. 同一 tier 内优先 `cycle_min <= 当前周期 <= cycle_max`；
-3. 无同 tier → 依次尝试 `tier±1..5`；
-4. 仍无 → 任意 active 脚本；
+3. 再用最近 3 天的 template_id 与机制组合签名排序，优先换模板/换机制；
+4. 脚本池耗尽后才回退复用；
 5. 完全没有 active 脚本 → 503 `upstream_unavailable`。
 
 同一天重复 `GET /days/{day}` 会复用 `pending_script_id`，不会因为 `used_script_ids` 变化而换脚本。

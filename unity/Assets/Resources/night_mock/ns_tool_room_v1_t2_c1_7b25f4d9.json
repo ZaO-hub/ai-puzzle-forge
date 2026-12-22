@@ -1,0 +1,350 @@
+{
+  "schema_version": 1,
+  "script_id": "ns_tool_room_v1_t2_c1_7b25f4d9",
+  "template_id": "tool_room_v1",
+  "title": "工具间",
+  "cycle": 1,
+  "day": 1,
+  "tier": 2,
+  "theme": "mist-harbor",
+  "estimated_seconds": 260,
+  "rooms": [
+    {
+      "id": "tool_room",
+      "name": "工具间",
+      "background": "tool_room",
+      "hotspots": [
+        {
+          "id": "fuse_pickup",
+          "label": "保险丝",
+          "kind": "pickup",
+          "rect": [
+            0.18,
+            0.58,
+            0.1,
+            0.1
+          ],
+          "visual": {
+            "shape": "rect",
+            "color": "#B08C4C"
+          },
+          "requires": [],
+          "forbids": [
+            "fuse_taken"
+          ],
+          "message": "你在工作台角落找到一小段保险丝。",
+          "effects": [
+            {
+              "op": "give_item",
+              "item": "fuse"
+            },
+            {
+              "op": "set_flag",
+              "flag": "fuse_taken"
+            },
+            {
+              "op": "message",
+              "text": "你在工作台角落找到一小段保险丝。"
+            }
+          ],
+          "rules": []
+        },
+        {
+          "id": "workbench",
+          "label": "工作台",
+          "kind": "inspect",
+          "rect": [
+            0.35,
+            0.3,
+            0.25,
+            0.18
+          ],
+          "visual": {
+            "shape": "rect",
+            "color": "#5A4634"
+          },
+          "requires": [],
+          "forbids": [],
+          "message": "工作台上压着半张接线图，图例那半还看得清。",
+          "effects": [
+            {
+              "op": "add_clue",
+              "clue": "clue_breaker_legend"
+            },
+            {
+              "op": "message",
+              "text": "工作台上压着半张接线图，图例那半还看得清。"
+            }
+          ],
+          "rules": []
+        },
+        {
+          "id": "breaker_box",
+          "label": "配电箱",
+          "kind": "use_target",
+          "rect": [
+            0.68,
+            0.28,
+            0.18,
+            0.24
+          ],
+          "visual": {
+            "shape": "rect",
+            "color": "#3C4A55"
+          },
+          "requires": [],
+          "forbids": [
+            "fuse_installed"
+          ],
+          "message": "配电箱的保险丝座空着，先找到保险丝再说。",
+          "reject_message": "配电箱的保险丝座空着，先找到保险丝再说。",
+          "effects": [],
+          "rules": [
+            {
+              "requires": [],
+              "forbids": [
+                "fuse_installed"
+              ],
+              "accepts": [
+                "fuse"
+              ],
+              "effects": [
+                {
+                  "op": "consume_item",
+                  "item": "fuse"
+                },
+                {
+                  "op": "set_flag",
+                  "flag": "fuse_installed"
+                },
+                {
+                  "op": "message",
+                  "text": "保险丝卡进底座，配电箱里传来轻微的电流声。"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "switch_panel",
+          "label": "拉闸面板",
+          "kind": "mechanism",
+          "rect": [
+            0.66,
+            0.58,
+            0.22,
+            0.26
+          ],
+          "visual": {
+            "shape": "rect",
+            "color": "#2E3842"
+          },
+          "mechanism_id": "breaker",
+          "requires": [
+            "fuse_installed"
+          ],
+          "forbids": [
+            "power_restored"
+          ],
+          "effects": [],
+          "rules": []
+        },
+        {
+          "id": "scar",
+          "label": "刻痕",
+          "kind": "inspect",
+          "rect": [
+            0.06,
+            0.1,
+            0.14,
+            0.3
+          ],
+          "visual": {
+            "shape": "rect",
+            "color": "#6B5A40"
+          },
+          "requires": [],
+          "forbids": [],
+          "message": "墙角的刻痕是一串符号，得对照图例才能换成拉闸顺序。",
+          "effects": [
+            {
+              "op": "add_clue",
+              "clue": "clue_breaker_order"
+            },
+            {
+              "op": "message",
+              "text": "墙角的刻痕是一串符号，得对照图例才能换成拉闸顺序。"
+            }
+          ],
+          "rules": []
+        },
+        {
+          "id": "door",
+          "label": "铁门",
+          "kind": "use_target",
+          "rect": [
+            0.44,
+            0.48,
+            0.14,
+            0.36
+          ],
+          "visual": {
+            "shape": "rect",
+            "color": "#2C3238"
+          },
+          "requires": [
+            "power_restored"
+          ],
+          "forbids": [
+            "door_opened"
+          ],
+          "message": "铁门纹丝不动，锁孔里积着旧灰。",
+          "reject_message": "铁门纹丝不动，锁孔里积着旧灰。",
+          "effects": [],
+          "rules": [
+            {
+              "requires": [
+                "power_restored"
+              ],
+              "forbids": [
+                "door_opened"
+              ],
+              "accepts": [
+                "key"
+              ],
+              "effects": [
+                {
+                  "op": "consume_item",
+                  "item": "key"
+                },
+                {
+                  "op": "set_flag",
+                  "flag": "door_opened"
+                },
+                {
+                  "op": "message",
+                  "text": "钥匙转动，铁门打开，通向楼梯间的过道出现在眼前。"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "distractor_1",
+          "label": "旧扳手",
+          "kind": "inspect",
+          "rect": [
+            0.285,
+            0.02,
+            0.1,
+            0.085
+          ],
+          "visual": {
+            "shape": "rect",
+            "color": "#555B63"
+          },
+          "requires": [],
+          "forbids": [],
+          "effects": [
+            {
+              "op": "message",
+              "text": "这里没有特别的线索。"
+            }
+          ],
+          "rules": [],
+          "message": "这里没有特别的线索。"
+        }
+      ]
+    }
+  ],
+  "items": [
+    {
+      "id": "fuse",
+      "label": "保险丝",
+      "glyph": "丝",
+      "description": "一小段完好的保险丝，配电箱缺的正是它。"
+    },
+    {
+      "id": "key",
+      "label": "铜钥匙",
+      "glyph": "钥",
+      "description": "一把旧钥匙，能打开工具间尽头的铁门。"
+    }
+  ],
+  "mechanisms": [
+    {
+      "id": "breaker",
+      "type": "switch_sequence",
+      "params": {
+        "switches": [
+          {
+            "id": "a",
+            "label": "红"
+          },
+          {
+            "id": "b",
+            "label": "蓝"
+          },
+          {
+            "id": "c",
+            "label": "绿"
+          }
+        ],
+        "length": 3
+      },
+      "answer": [
+        "a",
+        "b",
+        "c"
+      ],
+      "clue": [],
+      "reward": {
+        "flags": [
+          "power_restored"
+        ],
+        "items": [
+          "key"
+        ],
+        "message": "三个开关依次合上，灯亮了，抽屉里滚出一把钥匙。"
+      },
+      "reject_message": "拉闸顺序不对，开关自动复位了。"
+    }
+  ],
+  "clues": [
+    {
+      "id": "clue_breaker_legend",
+      "title": "拉闸图例",
+      "text": "闸旁图例：红=△，蓝=□，绿=○",
+      "source": "工作台接线图",
+      "mechanism_id": "breaker"
+    },
+    {
+      "id": "clue_breaker_order",
+      "title": "刻痕顺序",
+      "text": "刻痕顺序：△ → □ → ○",
+      "source": "墙角刻痕",
+      "mechanism_id": "breaker"
+    }
+  ],
+  "goals": [
+    "door_opened"
+  ],
+  "narrative": {
+    "intro": "工具间的灯早就坏了。你摸到工作台边，闻到铁锈和机油的味道。",
+    "outro": "铁门在身后合上，过道尽头的楼梯通向灯塔更高处。",
+    "memory": "老秦的日志：工具间的保险丝总有人偷偷换新，可谁也不肯承认是谁放的。",
+    "hints": [
+      "先在工作台上找找，配电箱少的东西应该就在附近。",
+      "装好保险丝后，把手记里的图例和刻痕顺序对照起来，再拉闸。",
+      "刻痕写的是符号，不是颜色；用图例把符号翻回开关的颜色。"
+    ]
+  },
+  "meta": {
+    "step_count": 4,
+    "room_count": 1,
+    "hotspot_count": 7,
+    "distractor_count": 1,
+    "source": "template",
+    "model": null
+  }
+}

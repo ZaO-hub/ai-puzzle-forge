@@ -129,7 +129,7 @@ namespace PuzzleForge.Editor
             }
             Check(bootstrap.IsReady, "bootstrap is ready after Awake");
             Check(bootstrap.Runtime != null && bootstrap.View != null, "runtime and view exist");
-            Check(bootstrap.Runtime.Script.script_id == "ns_night1_v1", "night1 script loaded");
+            Check(bootstrap.Runtime.Script.script_id.StartsWith("ns_night1_v"), "night1 variant loaded");
             Check(Camera.main != null, "camera exists");
             Check(UnityEngine.Object.FindObjectOfType<EventSystem>() != null, "event system exists");
             Check(UnityEngine.Object.FindObjectsOfType<Canvas>().Length == 1, "one runtime canvas");
@@ -161,16 +161,21 @@ namespace PuzzleForge.Editor
 
             Invoke(view, "OnHotspotClicked", "drawer");
             var panel = GetField<MechanismPanel>(view, "_activePanel");
-            Check(panel != null && panel.MechanismId == "drawer_lock", "symbol panel opened");
+            Check(panel != null && panel.MechanismId == "drawer_lock", "mirror panel opened");
             if (panel != null)
             {
                 Invoke(panel, "Submit");
-                Check(!runtime.IsMechanismSolved("drawer_lock"), "wrong lock answer rejected");
-                Invoke(panel, "Cycle", 0);
-                Invoke(panel, "Cycle", 2);
-                Invoke(panel, "Cycle", 2);
+                Check(!runtime.IsMechanismSolved("drawer_lock"), "wrong mirror answer rejected");
+                var mirrorAnswer = runtime.Script.mechanisms[0].answer;
+                for (var i = 0; i < mirrorAnswer.Length; i++)
+                {
+                    if (mirrorAnswer[i] == "\\")
+                    {
+                        Invoke(panel, "Rotate", i);
+                    }
+                }
                 Invoke(panel, "Submit");
-                Check(runtime.IsMechanismSolved("drawer_lock"), "correct lock answer accepted");
+                Check(runtime.IsMechanismSolved("drawer_lock"), "correct mirror answer accepted");
                 Check(runtime.HasItem("kerosene"), "drawer gives kerosene");
                 Check(GetField<MechanismPanel>(view, "_activePanel") == null, "panel closes after success");
             }

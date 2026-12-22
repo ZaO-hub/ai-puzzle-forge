@@ -7,7 +7,7 @@
 
 | tier | 机制类型 | 机制数/脚本 | 热点（含干扰项） | 干扰项 tier_params | 预计时长 | 说明 |
 | ---: | --- | ---: | --- | ---: | ---: | --- |
-| 1 | pickup / use_target / symbol_lock | 1 | 8–11 | 0 | 240s | 教学：单链道具 + 1 个符号锁 |
+| 1 | pickup / use_target / mirror_light | 1 | 8–11 | 0 | 240s | 教学：单链道具 + 1 个光路镜阵 |
 | 2 | + switch_sequence | 1 | 10–13 | 1–2 | 280s | 引入顺序机关 |
 | 3 | + slider | 1–2 | 12–15 | 2–3 | 320s | 多步道具或第二个机关 |
 | 4 | 多机关组合 | 2 | 14–16 | 3–4 | 360s | 符号 + 顺序 / 滑块组合 |
@@ -22,7 +22,7 @@
 
 | 模板 | 房间/背景 | 适配 tier | 适配 cycle | 机关类型 | distractors（tier → 数量） |
 | --- | --- | --- | --- | --- | --- |
-| `lighthouse_hall_v1` | 灯塔门厅 / `lighthouse_hall` | 1–3 | 1–2 | symbol_lock | 1→0, 2→2, 3→3 |
+| `lighthouse_hall_v1` | 灯塔门厅 / `lighthouse_hall` | 1–3 | 1–2 | mirror_light | 1→0, 2→2, 3→3 |
 | `tool_room_v1` | 工具间 / `tool_room` | 1–3 | 1–2 | switch_sequence | 1→0, 2→1, 3→2 |
 | `tide_room_v1` | 潮汐室 / `tide_room` | 2–4 | 1–3 | slider | 2→1, 3→2, 4→3 |
 | `stairwell_v1` | 楼梯间 / `stairwell` | 2–4 | 2–3 | switch_sequence | 2→2, 3→3, 4→4 |
@@ -31,6 +31,9 @@
 
 每个模板的 `tier_params` 还给出该档的 `estimated_seconds`，M4 composer 会写入
 `SceneScript.estimated_seconds`，用于 DayScore 的 T 分量。
+
+`lighthouse_hall_v1` 的镜阵使用 `layout_bank`：tier 1/2/3 各有 4 套布局（3/4/5 面镜），
+composer 按当前 tier 选组、再按 `numbers.mirror_layout` 轮转；每套布局都要求唯一解。
 
 ## 3. 校验容差（M4 validator 使用）
 
@@ -47,3 +50,21 @@
 - 微问卷修正：easy +1 / ok 0 / hard −1，与行为目标取中；
 - 雾潮：第 16 天起 `base_tier + floor((day-15)×0.2)`，上限 6；
 - 周期档位范围与每天 ±1 平滑（契约 §4）。
+
+## 5. 谜题库的难度分档
+
+`content/puzzle-bank.json` 把难度 1–6 直接对应玩家当前 `tier`，但判断依据从“机关数量”
+改成研究文档 §5.4 的推理形状：
+
+| 档位 | 名称 | 谜题要求 |
+| ---: | --- | --- |
+| 1 | 入门 | 直接观察、单次交互、最多 1 次简单变换 |
+| 2 | 简单 | 1 条线索 + 1 次映射/算术变换，或更大的搜索空间 |
+| 3 | 标准 | 多条信息交叉，或需要接受反直觉路径 |
+| 4 | 困难 | 2 次变换，或同时保持 3–4 个约束 |
+| 5 | 专家 | 先选后排，存在明确干扰项，需要全局排除 |
+| 6 | 雾潮 | 长链空间推理，所有元素都必须进入正确关系 |
+
+当前 10 / 100 道，目标分布为每档 17/17/17/17/16/16；抽取时优先精确匹配玩家等级，
+只有题量不足时才按最近档位补位，并由 `exact_difficulty` / `shortfall` 明确标记。
+详见 [谜题库说明](puzzle-bank.md) 与 [第七轮报告](../docs/reports/puzzle-bank-report.md)。

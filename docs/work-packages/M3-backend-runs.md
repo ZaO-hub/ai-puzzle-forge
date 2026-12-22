@@ -44,7 +44,7 @@
 | `skill_rating` | Elo（初始 1200） |
 | `tier_curve` | 每天实际 tier 列表；day 16 起记录雾潮后的 tier |
 | `cycle_scores` | `[{"cycle":1,"scores":[…],"average":72.1,"passed":true}]` |
-| `used_script_ids` | 最近用过的 script_id（避免连续重复） |
+| `used_script_ids` | 本局已经用过的 script_id；整局不重复，只有脚本池耗尽才回退复用 |
 | `created_at` / `updated_at` / `ended_at` | UTC |
 
 ### `run_days`
@@ -84,7 +84,9 @@
 
 - 校验 `run.status == active` 且 `day == run.day`，否则 409；
 - 计算/取得当日 `tier`（第 1 天 = 1；其余见 §4.4 的 `next_tier`，存于 run 中）；
-- 选脚本：`night_scripts` 中 `status=active` 且 `tier==当日tier`，优先未在 `used_script_ids` 中出现的；
+- 选脚本：
+  - **默认按需生成**（`generate_daily_scripts=true`）：按当前 `run_id/day/tier/cycle` 在可用模板里选一个，避开最近 3 天的模板与机制签名（越近权重越高），用 run+day 派生的 variant 调用 Nightgen；生成脚本会写入 `night_scripts` 并在同一局记录已用 id；
+  - 生成失败或关闭该开关时，才从 `night_scripts` 中按旧逻辑选择：优先当前/最近 tier 中未在 `used_script_ids` 出现的脚本，同 tier 内优先当前 cycle，再用最近 3 天的 template_id 与机制组合签名做多样性排序；脚本池耗尽才回退复用；
   - 无匹配 → 依次放宽 `tier±1` → 任意 active；仍无 → 503 `upstream_unavailable`（提示内容库为空）；
 - 返回 `DayPayload`，`script` 原样返回（含 answers，见 00 §5.2 的 P1 说明）。
 

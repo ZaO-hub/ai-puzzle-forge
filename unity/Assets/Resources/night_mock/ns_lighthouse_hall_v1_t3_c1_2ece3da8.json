@@ -1,0 +1,644 @@
+{
+  "schema_version": 1,
+  "script_id": "ns_lighthouse_hall_v1_t3_c1_2ece3da8",
+  "template_id": "lighthouse_hall_v1",
+  "title": "灯塔门厅",
+  "cycle": 1,
+  "day": 1,
+  "tier": 3,
+  "theme": "mist-harbor",
+  "estimated_seconds": 380,
+  "rooms": [
+    {
+      "id": "hall",
+      "name": "灯塔门厅",
+      "background": "lighthouse_hall",
+      "hotspots": [
+        {
+          "id": "tool_pickup",
+          "label": "撬棍",
+          "kind": "pickup",
+          "rect": [
+            0.11,
+            0.56,
+            0.07,
+            0.19
+          ],
+          "visual": {
+            "shape": "rect",
+            "color": "#A7B3BF",
+            "rotation": 18
+          },
+          "requires": [],
+          "forbids": [
+            "tool_taken"
+          ],
+          "message": "你从墙角捡起一件顺手的工具。",
+          "effects": [
+            {
+              "op": "give_item",
+              "item": "tool"
+            },
+            {
+              "op": "set_flag",
+              "flag": "tool_taken"
+            },
+            {
+              "op": "message",
+              "text": "你从墙角捡起一件顺手的工具。"
+            }
+          ],
+          "rules": []
+        },
+        {
+          "id": "toolbox",
+          "label": "工具箱",
+          "kind": "use_target",
+          "rect": [
+            0.72,
+            0.6,
+            0.15,
+            0.17
+          ],
+          "visual": {
+            "shape": "rect",
+            "color": "#4F3828"
+          },
+          "requires": [],
+          "forbids": [
+            "toolbox_open"
+          ],
+          "message": "工具箱锈死了，得找东西撬开。",
+          "reject_message": "工具箱锈死了，得找东西撬开。",
+          "effects": [],
+          "rules": [
+            {
+              "requires": [],
+              "forbids": [
+                "toolbox_open"
+              ],
+              "accepts": [
+                "tool"
+              ],
+              "effects": [
+                {
+                  "op": "consume_item",
+                  "item": "tool"
+                },
+                {
+                  "op": "give_item",
+                  "item": "tool2"
+                },
+                {
+                  "op": "give_item",
+                  "item": "fire"
+                },
+                {
+                  "op": "set_flag",
+                  "flag": "toolbox_open"
+                },
+                {
+                  "op": "message",
+                  "text": "你撬开了工具箱，里面有一把小工具和一盒引火物。"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "tide_map",
+          "label": "潮汐图",
+          "kind": "use_target",
+          "rect": [
+            0.47,
+            0.15,
+            0.18,
+            0.24
+          ],
+          "visual": {
+            "shape": "rect",
+            "color": "#E7E0C8",
+            "rotation": -2
+          },
+          "requires": [],
+          "forbids": [
+            "map_removed"
+          ],
+          "message": "潮汐图钉得很牢，边角的钉子有些松了。",
+          "reject_message": "潮汐图钉得很牢，边角的钉子有些松了。",
+          "effects": [],
+          "rules": [
+            {
+              "requires": [],
+              "forbids": [
+                "map_removed"
+              ],
+              "accepts": [
+                "tool2"
+              ],
+              "effects": [
+                {
+                  "op": "consume_item",
+                  "item": "tool2"
+                },
+                {
+                  "op": "give_item",
+                  "item": "wick"
+                },
+                {
+                  "op": "set_flag",
+                  "flag": "map_removed"
+                },
+                {
+                  "op": "message",
+                  "text": "潮汐图被拆下，暗格里露出一截灯芯。"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "recess",
+          "label": "暗格",
+          "kind": "inspect",
+          "rect": [
+            0.49,
+            0.18,
+            0.14,
+            0.16
+          ],
+          "visual": {
+            "shape": "rect",
+            "color": "#1C232E"
+          },
+          "requires": [
+            "map_removed"
+          ],
+          "forbids": [],
+          "message": "墙后的暗格是空的，只留下一点潮气。",
+          "effects": [
+            {
+              "op": "message",
+              "text": "墙后的暗格是空的，只留下一点潮气。"
+            }
+          ],
+          "rules": []
+        },
+        {
+          "id": "drawer",
+          "label": "光路镜匣",
+          "kind": "mechanism",
+          "rect": [
+            0.65,
+            0.44,
+            0.16,
+            0.18
+          ],
+          "visual": {
+            "shape": "circle",
+            "color": "#7FA7B7"
+          },
+          "mechanism_id": "lock",
+          "requires": [],
+          "forbids": [
+            "drawer_open"
+          ],
+          "effects": [],
+          "rules": []
+        },
+        {
+          "id": "drawer_empty",
+          "label": "镜匣",
+          "kind": "inspect",
+          "rect": [
+            0.65,
+            0.44,
+            0.16,
+            0.18
+          ],
+          "visual": {
+            "shape": "circle",
+            "color": "#2A333D"
+          },
+          "requires": [
+            "drawer_open"
+          ],
+          "forbids": [],
+          "message": "镜匣里已经空了，只剩一点灯油味。",
+          "effects": [
+            {
+              "op": "message",
+              "text": "镜匣里已经空了，只剩一点灯油味。"
+            }
+          ],
+          "rules": []
+        },
+        {
+          "id": "lamp",
+          "label": "煤油灯",
+          "kind": "use_target",
+          "rect": [
+            0.46,
+            0.42,
+            0.14,
+            0.27
+          ],
+          "visual": {
+            "shape": "rect",
+            "color": "#5A5244"
+          },
+          "requires": [],
+          "forbids": [],
+          "message": "煤油灯里空空的，还缺灯芯、灯油和火。",
+          "reject_message": "煤油灯里空空的，还缺灯芯、灯油和火。",
+          "effects": [],
+          "rules": [
+            {
+              "requires": [],
+              "forbids": [
+                "lamp_wicked"
+              ],
+              "accepts": [
+                "wick"
+              ],
+              "effects": [
+                {
+                  "op": "consume_item",
+                  "item": "wick"
+                },
+                {
+                  "op": "set_flag",
+                  "flag": "lamp_wicked"
+                },
+                {
+                  "op": "message",
+                  "text": "你把灯芯装进了煤油灯。"
+                }
+              ]
+            },
+            {
+              "requires": [
+                "lamp_wicked"
+              ],
+              "forbids": [
+                "kerosene_in_lamp"
+              ],
+              "accepts": [
+                "fuel"
+              ],
+              "effects": [
+                {
+                  "op": "consume_item",
+                  "item": "fuel"
+                },
+                {
+                  "op": "set_flag",
+                  "flag": "kerosene_in_lamp"
+                },
+                {
+                  "op": "message",
+                  "text": "灯油倒进灯座，屋里飘起一股油味。"
+                }
+              ]
+            },
+            {
+              "requires": [
+                "kerosene_in_lamp"
+              ],
+              "forbids": [
+                "lamp_lit"
+              ],
+              "accepts": [
+                "fire"
+              ],
+              "effects": [
+                {
+                  "op": "consume_item",
+                  "item": "fire"
+                },
+                {
+                  "op": "give_item",
+                  "item": "lamp"
+                },
+                {
+                  "op": "set_flag",
+                  "flag": "lamp_lit"
+                },
+                {
+                  "op": "message",
+                  "text": "火苗亮起，你提起这盏灯，屋里暖了些。"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "lamp_glow",
+          "label": "",
+          "kind": "inspect",
+          "rect": [
+            0.41,
+            0.4,
+            0.24,
+            0.31
+          ],
+          "visual": {
+            "shape": "glow",
+            "color": "#FFC35A99"
+          },
+          "requires": [
+            "lamp_lit"
+          ],
+          "forbids": [],
+          "message": "暖光在屋里铺开，影子缩回了角落。",
+          "effects": [
+            {
+              "op": "message",
+              "text": "暖光在屋里铺开，影子缩回了角落。"
+            }
+          ],
+          "rules": []
+        },
+        {
+          "id": "signal_stand",
+          "label": "信号台",
+          "kind": "use_target",
+          "rect": [
+            0.073,
+            0.444,
+            0.104,
+            0.259
+          ],
+          "visual": {
+            "shape": "rect",
+            "color": "#3C4654"
+          },
+          "requires": [],
+          "forbids": [
+            "lantern_placed"
+          ],
+          "message": "信号台空着，需要一盏点亮的灯。",
+          "reject_message": "信号台空着，需要一盏点亮的灯。",
+          "effects": [],
+          "rules": [
+            {
+              "requires": [],
+              "forbids": [
+                "lantern_placed"
+              ],
+              "accepts": [
+                "lamp"
+              ],
+              "effects": [
+                {
+                  "op": "consume_item",
+                  "item": "lamp"
+                },
+                {
+                  "op": "set_flag",
+                  "flag": "lantern_placed"
+                },
+                {
+                  "op": "message",
+                  "text": "你把提灯放上信号台，光束切开雾，海面第一次有了方向。"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "signal_beam",
+          "label": "光束",
+          "kind": "inspect",
+          "rect": [
+            0.073,
+            0.444,
+            0.104,
+            0.259
+          ],
+          "visual": {
+            "shape": "glow",
+            "color": "#FFCC6688"
+          },
+          "requires": [
+            "lantern_placed"
+          ],
+          "forbids": [],
+          "message": "你把提灯放上信号台，光束切开雾，海面第一次有了方向。",
+          "effects": [
+            {
+              "op": "message",
+              "text": "你把提灯放上信号台，光束切开雾，海面第一次有了方向。"
+            }
+          ],
+          "rules": []
+        },
+        {
+          "id": "distractor_1",
+          "label": "空玻璃瓶",
+          "kind": "inspect",
+          "rect": [
+            0.015,
+            0.02,
+            0.1,
+            0.085
+          ],
+          "visual": {
+            "shape": "rect",
+            "color": "#555B63"
+          },
+          "requires": [],
+          "forbids": [],
+          "effects": [
+            {
+              "op": "message",
+              "text": "这里没有特别的线索。"
+            }
+          ],
+          "rules": [],
+          "message": "这里没有特别的线索。"
+        },
+        {
+          "id": "distractor_2",
+          "label": "旧渔网",
+          "kind": "inspect",
+          "rect": [
+            0.15,
+            0.02,
+            0.1,
+            0.085
+          ],
+          "visual": {
+            "shape": "rect",
+            "color": "#555B63"
+          },
+          "requires": [],
+          "forbids": [],
+          "effects": [
+            {
+              "op": "message",
+              "text": "这里没有特别的线索。"
+            }
+          ],
+          "rules": [],
+          "message": "这里没有特别的线索。"
+        },
+        {
+          "id": "distractor_3",
+          "label": "断弦的吉他",
+          "kind": "inspect",
+          "rect": [
+            0.285,
+            0.02,
+            0.1,
+            0.085
+          ],
+          "visual": {
+            "shape": "rect",
+            "color": "#555B63"
+          },
+          "requires": [],
+          "forbids": [],
+          "effects": [
+            {
+              "op": "message",
+              "text": "这里没有特别的线索。"
+            }
+          ],
+          "rules": [],
+          "message": "这里没有特别的线索。"
+        }
+      ]
+    }
+  ],
+  "items": [
+    {
+      "id": "tool",
+      "label": "撬棍",
+      "glyph": "撬",
+      "description": "一根顺手的长工具，也许能撬开松动的机关。"
+    },
+    {
+      "id": "tool2",
+      "label": "螺丝刀",
+      "glyph": "刀",
+      "description": "能拆下墙上松动图纸的小工具。"
+    },
+    {
+      "id": "fire",
+      "label": "火折子",
+      "glyph": "火",
+      "description": "能引出一簇小火的引火物。"
+    },
+    {
+      "id": "wick",
+      "label": "灯芯",
+      "glyph": "芯",
+      "description": "一截干燥的灯芯，放进灯座里就能吸油。"
+    },
+    {
+      "id": "fuel",
+      "label": "灯油",
+      "glyph": "油",
+      "description": "一小壶灯油，足够点亮一盏灯。"
+    },
+    {
+      "id": "lamp",
+      "label": "提灯",
+      "glyph": "灯",
+      "description": "点亮的提灯，能放到信号台上。"
+    }
+  ],
+  "mechanisms": [
+    {
+      "id": "lock",
+      "type": "mirror_light",
+      "params": {
+        "cols": 5,
+        "rows": 5,
+        "start": {
+          "row": 0,
+          "col": 0,
+          "dir": "E"
+        },
+        "target": {
+          "row": 1,
+          "col": 2
+        },
+        "mirrors": [
+          {
+            "id": "m1",
+            "row": 3,
+            "col": 1,
+            "label": "镜 1"
+          },
+          {
+            "id": "m2",
+            "row": 0,
+            "col": 2,
+            "label": "镜 2"
+          },
+          {
+            "id": "m3",
+            "row": 3,
+            "col": 4,
+            "label": "镜 3"
+          },
+          {
+            "id": "m4",
+            "row": 0,
+            "col": 4,
+            "label": "镜 4"
+          },
+          {
+            "id": "m5",
+            "row": 0,
+            "col": 1,
+            "label": "镜 5"
+          }
+        ]
+      },
+      "answer": [
+        "\\",
+        "/",
+        "/",
+        "\\",
+        "\\"
+      ],
+      "clue": [],
+      "reward": {
+        "flags": [
+          "drawer_open"
+        ],
+        "items": [
+          "fuel"
+        ],
+        "message": "镜阵把光折回匣中，锁扣弹开，里面是一小壶灯油。"
+      },
+      "reject_message": "镜片转动了，但光还没有照进匣子。",
+      "layout_id": "t3_d"
+    }
+  ],
+  "clues": [],
+  "goals": [
+    "lantern_placed"
+  ],
+  "narrative": {
+    "intro": "雾港，十月。老守夜人失踪的第七天，村里人把钥匙塞进你手里：灯不能灭。",
+    "outro": "灯亮了，信号台的光切开雾，海面第一次有了方向。",
+    "memory": "老秦的日志：灯不亮，不一定是没油。先看光有没有走对路。",
+    "hints": [
+      "墙角那件顺手的工具，也许能撬开工具箱。",
+      "拆下潮汐图能拿到灯芯；灯油锁在墙上的镜匣里。",
+      "镜阵的光要从左上角进，亮起的格子会告诉你光走到了哪里。"
+    ]
+  },
+  "meta": {
+    "step_count": 8,
+    "room_count": 1,
+    "hotspot_count": 13,
+    "distractor_count": 3,
+    "source": "template",
+    "model": null
+  }
+}

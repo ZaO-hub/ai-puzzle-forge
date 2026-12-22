@@ -1,0 +1,555 @@
+{
+  "schema_version": 1,
+  "script_id": "ns_signal_room_v1_t4_c4_ec1f0819",
+  "template_id": "signal_room_v1",
+  "title": "塔顶信号室",
+  "cycle": 4,
+  "day": 16,
+  "tier": 4,
+  "theme": "mist-harbor",
+  "estimated_seconds": 380,
+  "rooms": [
+    {
+      "id": "signal_room",
+      "name": "塔顶信号室",
+      "background": "signal_room",
+      "hotspots": [
+        {
+          "id": "lens_pickup",
+          "label": "信号灯透镜",
+          "kind": "pickup",
+          "rect": [
+            0.06,
+            0.64,
+            0.1,
+            0.12
+          ],
+          "visual": {
+            "shape": "circle",
+            "color": "#8FD3E8"
+          },
+          "requires": [],
+          "forbids": [
+            "lens_taken"
+          ],
+          "message": "你在信号台的抽屉里找到一块透镜。",
+          "effects": [
+            {
+              "op": "give_item",
+              "item": "lens"
+            },
+            {
+              "op": "set_flag",
+              "flag": "lens_taken"
+            },
+            {
+              "op": "message",
+              "text": "你在信号台的抽屉里找到一块透镜。"
+            }
+          ],
+          "rules": []
+        },
+        {
+          "id": "logbook",
+          "label": "日志本",
+          "kind": "inspect",
+          "rect": [
+            0.08,
+            0.2,
+            0.18,
+            0.22
+          ],
+          "visual": {
+            "shape": "rect",
+            "color": "#D9CFB4"
+          },
+          "requires": [],
+          "forbids": [],
+          "message": "信号室的日志本翻在最后一页，上面画着频率盘、线路开关和三个符号。",
+          "effects": [
+            {
+              "op": "message",
+              "text": "信号室的日志本翻在最后一页，上面画着频率盘、线路开关和三个符号。"
+            }
+          ],
+          "rules": []
+        },
+        {
+          "id": "duty_rules",
+          "label": "值班守则",
+          "kind": "inspect",
+          "rect": [
+            0.06,
+            0.8,
+            0.16,
+            0.14
+          ],
+          "visual": {
+            "shape": "rect",
+            "color": "#D9CFB4"
+          },
+          "requires": [],
+          "forbids": [],
+          "message": "值班守则贴在门后，最后一条画着符号盘的图例。",
+          "effects": [
+            {
+              "op": "add_clue",
+              "clue": "clue_code_legend"
+            },
+            {
+              "op": "message",
+              "text": "值班守则贴在门后，最后一条画着符号盘的图例。"
+            }
+          ],
+          "rules": []
+        },
+        {
+          "id": "torn_log",
+          "label": "航海日志残页",
+          "kind": "inspect",
+          "rect": [
+            0.3,
+            0.8,
+            0.16,
+            0.14
+          ],
+          "visual": {
+            "shape": "rect",
+            "color": "#B7B48E"
+          },
+          "requires": [],
+          "forbids": [],
+          "message": "航海日志被撕掉一半，剩下的墨迹像一串刻痕。",
+          "effects": [
+            {
+              "op": "add_clue",
+              "clue": "clue_code_order"
+            },
+            {
+              "op": "message",
+              "text": "航海日志被撕掉一半，剩下的墨迹像一串刻痕。"
+            }
+          ],
+          "rules": []
+        },
+        {
+          "id": "signal_lamp",
+          "label": "信号灯",
+          "kind": "use_target",
+          "rect": [
+            0.42,
+            0.16,
+            0.2,
+            0.26
+          ],
+          "visual": {
+            "shape": "circle",
+            "color": "#5A5244"
+          },
+          "requires": [],
+          "forbids": [
+            "lens_fitted"
+          ],
+          "message": "信号灯的灯架上空着，只差一块合适的透镜。",
+          "reject_message": "信号灯的灯架上空着，只差一块合适的透镜。",
+          "effects": [],
+          "rules": [
+            {
+              "requires": [],
+              "forbids": [
+                "lens_fitted"
+              ],
+              "accepts": [
+                "lens"
+              ],
+              "effects": [
+                {
+                  "op": "consume_item",
+                  "item": "lens"
+                },
+                {
+                  "op": "set_flag",
+                  "flag": "lens_fitted"
+                },
+                {
+                  "op": "message",
+                  "text": "透镜嵌进灯架，信号灯的玻璃罩亮起一层淡淡的微光。"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "frequency_dial",
+          "label": "频率盘",
+          "kind": "mechanism",
+          "rect": [
+            0.7,
+            0.18,
+            0.22,
+            0.22
+          ],
+          "visual": {
+            "shape": "circle",
+            "color": "#7C8B92"
+          },
+          "mechanism_id": "frequency",
+          "requires": [
+            "lens_fitted"
+          ],
+          "forbids": [
+            "frequency_set"
+          ],
+          "effects": [],
+          "rules": []
+        },
+        {
+          "id": "power_route",
+          "label": "线路开关",
+          "kind": "mechanism",
+          "rect": [
+            0.66,
+            0.46,
+            0.26,
+            0.2
+          ],
+          "visual": {
+            "shape": "rect",
+            "color": "#2E3842"
+          },
+          "mechanism_id": "route",
+          "requires": [
+            "frequency_set"
+          ],
+          "forbids": [
+            "route_ok"
+          ],
+          "effects": [],
+          "rules": []
+        },
+        {
+          "id": "code_lock",
+          "label": "符号盘",
+          "kind": "mechanism",
+          "rect": [
+            0.68,
+            0.7,
+            0.22,
+            0.18
+          ],
+          "visual": {
+            "shape": "rect",
+            "color": "#4A3426"
+          },
+          "mechanism_id": "code",
+          "requires": [
+            "route_ok"
+          ],
+          "forbids": [
+            "code_ok"
+          ],
+          "effects": [],
+          "rules": []
+        },
+        {
+          "id": "window",
+          "label": "舷窗",
+          "kind": "inspect",
+          "rect": [
+            0.12,
+            0.48,
+            0.26,
+            0.28
+          ],
+          "visual": {
+            "shape": "rect",
+            "color": "#3C5A6B"
+          },
+          "requires": [
+            "route_ok"
+          ],
+          "forbids": [],
+          "message": "窗外是雾港的海面。雾很厚，但灯亮起来时，你能看见远处有一艘船的轮廓。",
+          "effects": [
+            {
+              "op": "message",
+              "text": "窗外是雾港的海面。雾很厚，但灯亮起来时，你能看见远处有一艘船的轮廓。"
+            }
+          ],
+          "rules": []
+        },
+        {
+          "id": "beacon",
+          "label": "塔顶信号灯",
+          "kind": "use_target",
+          "rect": [
+            0.36,
+            0.56,
+            0.2,
+            0.28
+          ],
+          "visual": {
+            "shape": "rect",
+            "color": "#5A5244"
+          },
+          "requires": [
+            "code_ok"
+          ],
+          "forbids": [
+            "beacon_lit"
+          ],
+          "message": "塔顶信号灯还暗着，需要一点火种才能点亮。",
+          "reject_message": "塔顶信号灯还暗着，需要一点火种才能点亮。",
+          "effects": [],
+          "rules": [
+            {
+              "requires": [
+                "code_ok"
+              ],
+              "forbids": [
+                "beacon_lit"
+              ],
+              "accepts": [
+                "spark"
+              ],
+              "effects": [
+                {
+                  "op": "consume_item",
+                  "item": "spark"
+                },
+                {
+                  "op": "set_flag",
+                  "flag": "beacon_lit"
+                },
+                {
+                  "op": "message",
+                  "text": "火种落进灯座，信号灯亮起，光束穿过雾照向海面。"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "distractor_1",
+          "label": "裂开的旧灯罩",
+          "kind": "inspect",
+          "rect": [
+            0.015,
+            0.02,
+            0.1,
+            0.085
+          ],
+          "visual": {
+            "shape": "rect",
+            "color": "#555B63"
+          },
+          "requires": [],
+          "forbids": [],
+          "effects": [
+            {
+              "op": "message",
+              "text": "这里没有特别的线索。"
+            }
+          ],
+          "rules": [],
+          "message": "这里没有特别的线索。"
+        },
+        {
+          "id": "distractor_2",
+          "label": "空信号旗",
+          "kind": "inspect",
+          "rect": [
+            0.15,
+            0.02,
+            0.1,
+            0.085
+          ],
+          "visual": {
+            "shape": "rect",
+            "color": "#555B63"
+          },
+          "requires": [],
+          "forbids": [],
+          "effects": [
+            {
+              "op": "message",
+              "text": "这里没有特别的线索。"
+            }
+          ],
+          "rules": [],
+          "message": "这里没有特别的线索。"
+        },
+        {
+          "id": "distractor_3",
+          "label": "褪色的海图",
+          "kind": "inspect",
+          "rect": [
+            0.285,
+            0.02,
+            0.1,
+            0.085
+          ],
+          "visual": {
+            "shape": "rect",
+            "color": "#555B63"
+          },
+          "requires": [],
+          "forbids": [],
+          "effects": [
+            {
+              "op": "message",
+              "text": "这里没有特别的线索。"
+            }
+          ],
+          "rules": [],
+          "message": "这里没有特别的线索。"
+        }
+      ]
+    }
+  ],
+  "items": [
+    {
+      "id": "lens",
+      "label": "信号灯透镜",
+      "glyph": "镜",
+      "description": "一块磨得发亮的透镜，信号灯正缺它。"
+    },
+    {
+      "id": "spark",
+      "label": "引火晶",
+      "glyph": "火",
+      "description": "一小块能点亮塔顶信号灯的火种。"
+    }
+  ],
+  "mechanisms": [
+    {
+      "id": "frequency",
+      "type": "slider",
+      "params": {
+        "min": 0,
+        "max": 9,
+        "step": 1,
+        "label": "频率",
+        "unit": ""
+      },
+      "answer": [
+        "0"
+      ],
+      "clue": [
+        "刻度盘下刻着：从最大值向下 9 格。"
+      ],
+      "reward": {
+        "flags": [
+          "frequency_set"
+        ],
+        "items": [],
+        "message": "频率对齐了，灯座上传来细小的蜂鸣。"
+      },
+      "reject_message": "频率盘轻轻弹回，信号灯闪了一下又暗了。"
+    },
+    {
+      "id": "route",
+      "type": "switch_sequence",
+      "params": {
+        "switches": [
+          {
+            "id": "a",
+            "label": "红"
+          },
+          {
+            "id": "b",
+            "label": "蓝"
+          },
+          {
+            "id": "c",
+            "label": "绿"
+          }
+        ],
+        "length": 3
+      },
+      "answer": [
+        "a",
+        "b",
+        "c"
+      ],
+      "clue": [
+        "闸旁图例：红=△，蓝=□，绿=○",
+        "刻痕顺序：△ → □ → ○"
+      ],
+      "reward": {
+        "flags": [
+          "route_ok"
+        ],
+        "items": [],
+        "message": "三个线路开关依次合上，信号室里的仪表盘亮了起来。"
+      },
+      "reject_message": "线路开关顺序不对，继电器咔哒一声复位。"
+    },
+    {
+      "id": "code",
+      "type": "symbol_lock",
+      "params": {
+        "slots": 3,
+        "symbols": [
+          "○",
+          "△",
+          "□",
+          "◇"
+        ]
+      },
+      "answer": [
+        "○",
+        "△",
+        "□"
+      ],
+      "clue": [],
+      "reward": {
+        "flags": [
+          "code_ok"
+        ],
+        "items": [
+          "spark"
+        ],
+        "message": "符号盘咔地一声落位，灯座里弹出一点明亮的火种。"
+      },
+      "reject_message": "符号盘纹丝不动，顺序不对。"
+    }
+  ],
+  "clues": [
+    {
+      "id": "clue_code_legend",
+      "title": "符号盘图例",
+      "text": "锁旁图例：○=4，△=3，□=2，◇=1",
+      "source": "值班守则",
+      "mechanism_id": "code"
+    },
+    {
+      "id": "clue_code_order",
+      "title": "刻痕顺序",
+      "text": "刻痕顺序：4 → 3 → 2",
+      "source": "航海日志残页",
+      "mechanism_id": "code"
+    }
+  ],
+  "goals": [
+    "beacon_lit"
+  ],
+  "narrative": {
+    "intro": "塔顶信号室的风很大。玻璃窗被雾拍得发白，信号灯暗着，像一只闭上的眼睛。",
+    "outro": "信号灯亮了。光束一圈圈扫过海面，雾里第一次出现了清晰的航道。",
+    "memory": "老秦的日志：塔顶的信号灯要按三步修。先装透镜，再校频率，最后合上线路开关，把火种点亮。",
+    "hints": [
+      "先在信号室里找到信号灯缺的那块透镜。",
+      "频率盘下刻着从端点起算的格数；照着它调。",
+      "线路开关和符号盘都需要对照图例；把值班守则和日志残页上的两段线索记进手记，再一起看。"
+    ]
+  },
+  "meta": {
+    "step_count": 6,
+    "room_count": 1,
+    "hotspot_count": 13,
+    "distractor_count": 3,
+    "source": "template",
+    "model": null
+  }
+}

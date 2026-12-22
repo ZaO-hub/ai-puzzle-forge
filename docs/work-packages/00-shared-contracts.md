@@ -302,6 +302,7 @@ I (investig.)  = investigations_total == 0 ? 1 : investigations_done / investiga
 | 对象 | 字段 | 说明 |
 | --- | --- | --- |
 | SceneScript | `schema_version` | 必须为 1 |
+| | `clues[]` | 本夜可收集的线索卡：`{id,title,text,source,mechanism_id}`；`title/text/source` 来自模板 `clue_slots` 或手工脚本，`mechanism_id` 必须指向需要该线索的机关；运行时收集到 `SceneState.clues`，由手记查看 |
 | | `goals` | 全部置位即当日完成（effects 里 `set_flag` 置位） |
 | | `estimated_seconds` | 供 DayScore 的 T 组件用 |
 | Room | `background` | 枚举：`lighthouse_hall` / `tool_room` / `tide_room` / `stairwell` / `power_room` / `signal_room`（M1 实现；可扩展） |
@@ -311,9 +312,11 @@ I (investig.)  = investigations_total == 0 ? 1 : investigations_done / investiga
 | | `visual` | 可选：`{shape:"rect|circle|glyph|glow", color:"#RRGGBB(AA)", rotation, glyph, glyph_size}`，缺省由 M1 渲染默认形状；也可用 `parts[]` 做多部件程序化造型（见下） |
 | | `rules` | 仅 `use_target`：按顺序匹配第一条 `requires/forbids/accepts` 全部满足的规则；无匹配时：有选中道具→`reject_message`，无选中道具→`message` |
 | | `visual.parts[]` | 可选扩展，单热点多部件程序化造型。字段：`shape`（`rect/circle/glyph/glow`）、`color`、`rotation`、`glyph`、`glyph_size`、`offset:[x,y]`、`size:[w,h]`。`offset/size` 为 1920×1080 参考像素，相对热点 `rect` 中心；数组顺序即绘制顺序（后者在上）。`parts` 非空时忽略顶层 `shape/color/rotation/glyph`，不写 `parts` 的旧脚本行为不变 |
-| Mechanism | `type` | P1：`symbol_lock` / `switch_sequence` / `slider`（P2 可加 `mirror_light`） |
+| Mechanism | `type` | `symbol_lock` / `switch_sequence` / `slider` / `mirror_light` |
 | | `params` | 见 §6.3 |
-| | `answer` | 仅服务端存储/本地开发用；`type=slider` 时为数值字符串 |
+| | `answer` | 仅服务端存储/本地开发用；`type=slider` 时为数值字符串；`type=mirror_light` 时为按 `params.mirrors` 顺序的 `"/"`/`"\\"` 数组 |
+| | `clue` | 可选，`string[]`；生成器为符号/开关/滑块派生的“图例+编码/相对刻度”线索，由机关面板展示；`mirror_light` 不需要文本线索 |
+| | `layout_id` | 可选，`string`；来自 `layout_bank` 的选中布局 id（如 `t1_a`），用于生成分布统计和调试 |
 | | `reward` | 成功后应用：`{flags:[], items:[], message:"..."}` |
 
 ### 6.2 effects 操作集（M1 实现）
@@ -325,22 +328,27 @@ I (investig.)  = investigations_total == 0 ? 1 : investigations_done / investiga
 | `consume_selected` | — | 移除当前选中道具 |
 | `set_flag` / `clear_flag` | `flag` | 设置/清除状态位 |
 | `message` | `text` | 显示状态栏文本 |
+| `add_clue` | `clue` | 把 `clues[]` 中对应线索加入本夜手记（去重） |
 
 （`flag` 使用小写 snake_case；`item` 必须存在于 `items`。）
 
-### 6.3 机制参数（P1）
+### 6.3 机制参数
 
 | type | params | answer | 交互 |
 | --- | --- | --- | --- |
 | `symbol_lock` | `{"slots":3, "symbols":["○","△","□","◇"]}` | 符号数组，长度 slots | 点击每位循环切换，确认/取消 |
 | `switch_sequence` | `{"switches":[{"id":"a","label":"红"},...],"length":3}` | 开关 id 顺序数组 | 依次扳动，错误复位 |
 | `slider` | `{"min":0,"max":6,"step":1,"label":"刻度","unit":""}` | 目标数值字符串 | 拖动/点击加减，确认 |
+| `mirror_light` | `{"cols":5,"rows":5,"start":{"row":0,"col":0,"dir":"E"},"target":{"row":0,"col":4},"mirrors":[{"id":"m1","row":0,"col":1,"label":"镜 1"}]}` | 按 `mirrors` 顺序的 `/` 或 `\\` 数组 | 点击镜片在 `/` 与 `\\` 间旋转；光束实时预览；确认提交 |
+
+`mirror_light` 的 `start.dir` 为 `N/E/S/W`；答案必须让光束从 `start` 进入网格并到达 `target`。校验器（Python/C#）都要求布局有唯一解。
 
 ### 6.4 解法与校验（M4/M5 使用）
 
 - `meta.step_count` 与模板的 `solution_skeleton` 对应，必须等于实际必需操作步数（允许 ±0）。
 - 校验器以 `answer` 参与 BFS：状态 = (flags, inventory)；动作 = 可见 hotpot 的 pick/use + 已解机制；验证 `goals` 可达、所有奖励可得、无孤立必需项。
 - 泄题检查：`narrative.intro` 与 `narrative.hints[0..1]` 不得出现答案字符串；`hints[2]` 可给一半。
+- 线索完整性：每张线索卡必须有 `mechanism_id`、必须由某个 `add_clue` 效果交付；不能被任何机关使用的线索卡、与机关面板 `clue` 重复的线索卡都视为校验错误。
 - 唯一性由模板保证（答案单值），校验器检查 clue/hint 与 answer 的一致性（警告级）。
 
 ---
@@ -388,6 +396,7 @@ public class SceneState {
     public string[] inventory;
     public string selected_item;
     public string[] solved_mechanisms;
+    public string[] clues;          // 可选扩展：已收集线索 id
 }
 ```
 
@@ -413,7 +422,7 @@ public class SceneState {
 
 > 完整格式与示例见 [`M5-content-balance.md`](M5-content-balance.md) §3。本节只固定跨包要点：
 
-- 顶层：`schema_version=1`、`template_id`、`display_name`、`room{id,name,background}`、`tier_range`、`cycle_range`、`item_roles[]`、`variable_slots{}`、`hotspot_slots[]`、`mechanism_slots[]`、`item_graph{}`、`solution_skeleton[]`、`narrative_slots{}`、`distractor_pool[]`、`tier_params{}`。
+- 顶层：`schema_version=1`、`template_id`、`display_name`、`room{id,name,background}`、`tier_range`、`cycle_range`、`item_roles[]`、`variable_slots{}`、`hotspot_slots[]`、`mechanism_slots[]`、`item_graph{}`、`solution_skeleton[]`、`narrative_slots{}`、`distractor_pool[]`、`tier_params{}`；可选 `clue_slots[]` 定义线索卡（`slot`、`from_mechanism`+`part` 或 `text_ref/text`、`title/title_ref`、`source/source_ref`）。
 - 顶层可选扩展：`theme`、`estimated_seconds`、`facts_refs[]`（M4 读取，用于脚本主题/预计时间/叙事事实约束）。
 - `variable_slots` 的值为：静态域数组（如 `symbols.set: ["○","△","□","◇"]`），或待填槽位描述符：
   - `{"type":"text","max_len":n,"default":"..."}`（也可用 `choices`）；
@@ -421,8 +430,8 @@ public class SceneState {
   - `{"type":"integer","min":a,"max":b}`；
   - `{"type":"sequence","length":n,"unique":true,"domain":[...]}` 或 `"subset_of":"symbols.set"`。
 - `item_roles[]`：`{role, label_choices[], glyph_choices[], description}`；fills 的 `items.<role>` 必须来自 `label_choices`。
-- `hotspot_slots[]` 使用声明式字段生成 effect 链：`slot/kind/rect/visual/requires/forbids/item/flag/goal/accepts/gives/consume/message_ref/reject_message_ref/success_message_ref/rules[]`；`kind=mechanism` 用 `mechanism` 引用 `mechanism_slots[].slot`。`goal` 字段生成 `set_flag` 并加入脚本 `goals`，模板不写自由 effect 代码。
-- `mechanism_slots[]`：`slot/type/params/answer_ref/reward{flags,items,message_ref}/reject_message_ref`；`params` 中以 `_ref` 结尾的键由 M4 用 fills/静态域展开（如 `symbols_ref` → `symbols`）；`answer_ref` 指向 fills 槽位。
+- `hotspot_slots[]` 使用声明式字段生成 effect 链：`slot/kind/rect/visual/requires/forbids/item/flag/goal/accepts/gives/consume/message_ref/reject_message_ref/success_message_ref/rules[]`；`kind=mechanism` 用 `mechanism` 引用 `mechanism_slots[].slot`。`goal` 字段生成 `set_flag` 并加入脚本 `goals`，模板不写自由 effect 代码。热点可加 `clue` 引用 `clue_slots[].slot`，composer 会生成 `add_clue` effect（仅 pickup/inspect/goal）。
+- `mechanism_slots[]`：`slot/type/params/answer_ref` 或 `fixed_answer` /`reward{flags,items,message_ref}/reject_message_ref`；`show_clue=false` 可隐藏机关面板里的派生线索（改由手记卡提供）；`params` 中以 `_ref` 结尾的键由 M4 用 fills/静态域展开（如 `symbols_ref` → `symbols`）；`answer_ref` 指向 fills 槽位，`fixed_answer` 用于手工固定的机关解（如单个 `mirror_light` 布局）。`layout_bank` 用于多布局机关：`{selector_ref, tiers:{"1":[{layout_id,params,answer}...]}}`；composer 按当前 tier 选组、按 selector 轮转，并要求每个 tier 在范围内至少有一套布局，每套布局都由 mirror 求解器校验唯一解。选中的布局 id 会写入机关 `layout_id`。生成批处理默认按每组布局数自动铺满（例如 `count=1` 也会为 lighthouse tier 生成 4 个变体），并可在生成报告中看到 `layout_ids` 分布；`fill_layout_bank=False` 可关闭该自动铺满。
 - 槽位引用约定：`*_ref`（如 `answer_ref`、`gives`、`accepts`）指向 `variable_slots` 或 `item_roles` 的 key；`slot` 名在模板内唯一。
 - M4 composer 只消费 `TemplateSpec` + `fills`，合成 SceneScript v1；**不得**在模板里内嵌 effect 自由代码。
 - 模板必须通过 M4 的模板自检（无死锁、引用完整、`solution_skeleton` 与 `goals` 对齐）。

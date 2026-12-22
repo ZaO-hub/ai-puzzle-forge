@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import logging
 from dataclasses import dataclass, field
@@ -10,6 +11,7 @@ from typing import Any
 
 from ..config import REPO_ROOT, Settings
 from ..llm import LLMGateway
+from ..puzzle_bank import PuzzleBank
 from ..runs.service import RunService
 from ..storage import Store
 from ..utils import utcnow
@@ -46,6 +48,7 @@ class NightgenService:
         self._runs = runs
         self._content_dir = Path(content_dir) if content_dir else REPO_ROOT / "content"
         self._templates: dict[str, dict[str, Any]] | None = None
+        self._puzzle_bank: PuzzleBank | None = None
 
     # --------------------------------------------------------------- templates
     @property
@@ -53,6 +56,28 @@ class NightgenService:
         if self._templates is None:
             self._templates = templates.load_templates(self._content_dir / "templates")
         return self._templates
+
+    @property
+    def puzzle_bank(self) -> PuzzleBank:
+        """Lazy puzzle-bank accessor; an empty bank keeps old installs working."""
+        if self._puzzle_bank is None:
+            path = self._content_dir / "puzzle-bank.json"
+            if path.is_file():
+                self._puzzle_bank = PuzzleBank(path)
+            else:
+                self._puzzle_bank = PuzzleBank(
+                    path=path,
+                    payload={
+                        "schema_version": 1,
+                        "bank_id": "empty",
+                        "display_name": "空谜题库",
+                        "target_size": 0,
+                        "difficulty_scale": [1, 2, 3, 4, 5, 6],
+                        "room_profiles": {},
+                        "puzzles": [],
+                    },
+                )
+        return self._puzzle_bank
 
     def facts(self) -> dict[str, dict[str, Any]]:
         return templates.load_facts(self._content_dir)
@@ -135,6 +160,106 @@ class NightgenService:
                     return data, "llm", getattr(result, "model", None)
         return templates.default_fills(template, variant), "template", None
 
+    @staticmethod
+    def _layout_group_sizes(template: dict[str, Any], tier: int) -> list[int]:
+        sizes: list[int] = []
+        for slot in template.get("mechanism_slots") or []:
+            if not isinstance(slot, dict):
+                continue
+            bank = slot.get("layout_bank")
+            if not isinstance(bank, dict):
+                continue
+            groups = bank.get("tiers") or {}
+            group = groups.get(str(tier)) if isinstance(groups, dict) else None
+            if isinstance(group, list) and group:
+                sizes.append(len(group))
+        return sizes
+
+    @staticmethod
+    def _apply_layout_selection(
+        template: dict[str, Any],
+        tier: int,
+        variant: int,
+        fills: dict[str, Any],
+    ) -> None:
+        """Make a batch deterministically walk each tier's layout groups.
+
+        The layout index is structural (not scene prose), so overriding the LLM's
+        selector here guarantees that ``count`` variants actually cover the bank
+        instead of relying on the model to pick different numbers.
+        """
+        for slot in template.get("mechanism_slots") or []:
+            if not isinstance(slot, dict):
+                continue
+            bank = slot.get("layout_bank")
+            if not isinstance(bank, dict):
+                continue
+            selector_ref = bank.get("selector_ref")
+            groups = bank.get("tiers") or {}
+            group = groups.get(str(tier)) if isinstance(groups, dict) else None
+            if isinstance(selector_ref, str) and selector_ref and isinstance(group, list) and group:
+                templates.set_fill(fills, selector_ref, int(variant) % len(group))
+
+    def _puzzle_overrides(
+        self,
+        template: dict[str, Any],
+        tier: int,
+        *,
+        seed: str,
+        exclude_ids: list[str] | None = None,
+    ) -> dict[str, dict[str, Any]]:
+        """Draw bank puzzles for a template's mechanism slots.
+
+        Slots that feed parallel clue cards keep their authored mechanism type:
+        the card text is derived from that mechanism, so switching to a mirror
+        or slider would silently break the card contract. Other slots are free
+        to take any mechanism type the room supports, which is how one room can
+        receive different puzzle distributions across runs. Every draw is
+        exact-tier and falls back to the template's authored puzzle when the
+        bank has no suitable entry.
+        """
+        bank = self.puzzle_bank
+        if not bank.puzzles:
+            return {}
+        room = str((template.get("room") or {}).get("background") or "")
+        used = {str(value) for value in (exclude_ids or []) if str(value)}
+        clue_card_mechanisms = {
+            str(slot.get("from_mechanism"))
+            for slot in (template.get("clue_slots") or [])
+            if isinstance(slot, dict) and slot.get("from_mechanism")
+        }
+        overrides: dict[str, dict[str, Any]] = {}
+        for slot in template.get("mechanism_slots") or []:
+            if not isinstance(slot, dict):
+                continue
+            slot_id = str(slot.get("slot") or "")
+            mech_type = str(slot.get("type") or "")
+            if not slot_id or not mech_type:
+                continue
+            type_locked = slot_id in clue_card_mechanisms or slot.get("show_clue", True) is False
+            constrained_type = mech_type if type_locked else None
+            try:
+                result = bank.draw(
+                    player_level=int(tier),
+                    room=room or None,
+                    mechanism_type=constrained_type,
+                    count=1,
+                    exclude_ids=sorted(used),
+                    seed=f"{seed}:{slot_id}",
+                    fallback=False,
+                )
+            except (KeyError, ValueError):
+                continue
+            drawn = result.get("puzzles") or []
+            if not drawn:
+                continue
+            entry = drawn[0]
+            puzzle_id = str(entry.get("id") or "")
+            if puzzle_id:
+                used.add(puzzle_id)
+            overrides[slot_id] = entry
+        return overrides
+
     def _generate_one(
         self,
         template: dict[str, Any],
@@ -145,6 +270,8 @@ class NightgenService:
         day: int | None = None,
         force_offline: bool = False,
         avoid_script_ids: list[str] | None = None,
+        use_puzzle_bank: bool = False,
+        avoid_puzzle_ids: list[str] | None = None,
     ) -> GeneratedNight:
         if not int(template["tier_range"][0]) <= tier <= int(template["tier_range"][1]):
             raise ValueError(f"tier {tier} is outside template range {template['tier_range']}")
@@ -154,6 +281,17 @@ class NightgenService:
         fills, source, model = self._produce_fills(
             template, variant, force_offline=force_offline, avoid_script_ids=avoid_script_ids
         )
+        self._apply_layout_selection(template, tier, variant, fills)
+        overrides = (
+            self._puzzle_overrides(
+                template,
+                tier,
+                seed=f"{template.get('template_id')}:{tier}:{cycle}:{variant}:{day}",
+                exclude_ids=avoid_puzzle_ids,
+            )
+            if use_puzzle_bank
+            else {}
+        )
         script = compose.compose_script(
             template,
             fills,
@@ -162,13 +300,22 @@ class NightgenService:
             day=day,
             source=source,
             model=model,
+            mechanism_overrides=overrides,
         )
         report = validate.validate_scene_script(script)
         if not report.ok and source != "template":
             fills = templates.default_fills(template, variant)
+            self._apply_layout_selection(template, tier, variant, fills)
             source, model = "template", None
             script = compose.compose_script(
-                template, fills, tier=tier, cycle=cycle, day=day, source=source, model=model
+                template,
+                fills,
+                tier=tier,
+                cycle=cycle,
+                day=day,
+                source=source,
+                model=model,
+                mechanism_overrides=overrides,
             )
             report = validate.validate_scene_script(script)
         if not report.ok:
@@ -183,6 +330,122 @@ class NightgenService:
             report=report,
         )
 
+    @staticmethod
+    def _template_signature(template: dict[str, Any]) -> str:
+        types = sorted(
+            {
+                str(slot.get("type") or "")
+                for slot in (template.get("mechanism_slots") or [])
+                if isinstance(slot, dict) and slot.get("type")
+            }
+        )
+        return "|".join(types)
+
+    @staticmethod
+    def _stable_int(text: str) -> int:
+        return int.from_bytes(hashlib.sha256(text.encode("utf-8")).digest()[:4], "big")
+
+    @staticmethod
+    def _recency_score(values: list[str], value: str) -> int:
+        """Weight recent appearances more heavily; last day weighs most."""
+        score = 0
+        for index, item in enumerate(values):
+            if item == value:
+                score += index + 1
+        return score
+
+    def generate_for_run(
+        self,
+        *,
+        run_id: str,
+        day: int,
+        tier: int,
+        cycle: int,
+        used_script_ids: list[str] | None = None,
+        recent_template_ids: list[str] | None = None,
+        recent_signatures: list[str] | None = None,
+        used_puzzle_ids: list[str] | None = None,
+        use_puzzle_bank: bool = True,
+        force_offline: bool = False,
+    ) -> dict[str, Any] | None:
+        """Generate and import one fresh script for a run day.
+
+        The template is chosen by tier/cycle availability and avoids recently
+        used templates / mechanism signatures. The variant seed is derived from
+        run+day so two runs (or two days) do not produce the same script.
+        """
+        used_ordered = [str(s) for s in (used_script_ids or []) if s]
+        used = set(used_ordered)
+        recent_templates = [str(s) for s in (recent_template_ids or [])]
+        recent_signatures = [str(s) for s in (recent_signatures or [])]
+        candidates: list[tuple[int, int, int, str, dict[str, Any]]] = []
+        seed_base = f"{run_id}:{day}:{tier}:{cycle}"
+        for template_id, template in self.templates.items():
+            if not int(template["tier_range"][0]) <= tier <= int(template["tier_range"][1]):
+                continue
+            if not int(template["cycle_range"][0]) <= cycle <= int(template["cycle_range"][1]):
+                continue
+            signature = self._template_signature(template)
+            candidates.append(
+                (
+                    self._recency_score(recent_templates, template_id),
+                    self._recency_score(recent_signatures, signature),
+                    self._stable_int(seed_base + ":" + template_id),
+                    template_id,
+                    template,
+                )
+            )
+        candidates.sort(key=lambda item: item[:4])
+
+        for _, _, seed, template_id, template in candidates:
+            base_variant = self._stable_int(seed_base + ":" + template_id)
+            for attempt in range(4):
+                variant = base_variant + attempt * 7919
+                try:
+                    generated = self._generate_one(
+                        template,
+                        tier,
+                        cycle,
+                        variant,
+                        day=day,
+                        force_offline=force_offline or attempt >= 1,
+                        avoid_script_ids=used_ordered,
+                        use_puzzle_bank=use_puzzle_bank,
+                        avoid_puzzle_ids=used_puzzle_ids,
+                    )
+                except Exception as exc:  # generation failure must not break a run
+                    log.warning("on-demand nightgen failed for %s: %s", template_id, exc)
+                    continue
+                script_id = generated.script["script_id"]
+                if script_id in used:
+                    continue
+                wrapper = {
+                    "script_id": script_id,
+                    "template_id": generated.script["template_id"],
+                    "tier": tier,
+                    "cycle_min": cycle,
+                    "cycle_max": cycle,
+                    "status": "active",
+                    "source": generated.source,
+                    "model": generated.model,
+                    "prompt_version": generated.prompt_version,
+                    "fills_hash": generated.fills_hash,
+                    "validation": generated.report.to_dict(),
+                    "script": generated.script,
+                }
+                imported = self._runs.import_night_scripts([wrapper])
+                if imported.rejected:
+                    log.warning(
+                        "on-demand nightgen import rejected for %s: %s",
+                        template_id,
+                        "; ".join(error.message for error in imported.errors),
+                    )
+                    continue
+                doc = self._store.get("night_scripts", script_id)
+                if doc is not None:
+                    return doc
+        return None
+
     # --------------------------------------------------------------- batch CLI
     def generate_batch(
         self,
@@ -192,6 +455,7 @@ class NightgenService:
         cycle: int | None = None,
         count: int = 1,
         force_offline: bool = False,
+        fill_layout_bank: bool = True,
     ) -> dict[str, Any]:
         selected = [self.template(template_id)] if template_id else list(self.templates.values())
         report: dict[str, Any] = {
@@ -212,17 +476,23 @@ class NightgenService:
                         {"template_id": template["template_id"], "tier": t, "error": "tier outside template range"}
                     )
                     continue
+                layout_sizes = self._layout_group_sizes(template, t) if fill_layout_bank else []
+                effective_count = max(1, int(count))
+                if layout_sizes:
+                    # One batch should populate every mirror layout for this tier,
+                    # even when the caller left the default count at 1.
+                    effective_count = max(effective_count, max(layout_sizes))
                 for c in cycles:
                     if not int(c_lo) <= c <= int(c_hi):
                         report["errors"].append(
                             {"template_id": template["template_id"], "cycle": c, "error": "cycle outside template range"}
                         )
                         continue
-                    report["requested"] += int(count)
+                    report["requested"] += effective_count
                     seen: set[str] = set()
                     produced = 0
                     attempt = 0
-                    while produced < count and attempt < count * 8 + 12:
+                    while produced < effective_count and attempt < effective_count * 8 + 12:
                         variant = attempt
                         attempt += 1
                         try:
@@ -288,16 +558,26 @@ class NightgenService:
                                 "mechanism_count": generated.report.stats.get("mechanism_count"),
                                 "bfs_solved": generated.report.stats.get("bfs_solved"),
                                 "bfs_shortest_steps": generated.report.stats.get("bfs_shortest_steps"),
+                                "layout_ids": [
+                                    str(m.get("layout_id"))
+                                    for m in (generated.script.get("mechanisms") or [])
+                                    if isinstance(m, dict) and m.get("layout_id")
+                                ],
+                                "clue_ids": [
+                                    str(c.get("id"))
+                                    for c in (generated.script.get("clues") or [])
+                                    if isinstance(c, dict) and c.get("id")
+                                ],
                                 "warnings": list(generated.report.warnings),
                             }
                         )
-                    if produced < count:
+                    if produced < effective_count:
                         report["errors"].append(
                             {
                                 "template_id": template["template_id"],
                                 "tier": t,
                                 "cycle": c,
-                                "error": f"only produced {produced}/{count} unique scripts",
+                                "error": f"only produced {produced}/{effective_count} unique scripts",
                             }
                         )
         report["llm_calls"] = self._store.count(
@@ -393,12 +673,12 @@ def render_nightgen_report(report: dict[str, Any], title: str = "Nightgen report
     lines.append("")
     generated = report.get("generated") or []
     if generated:
-        lines.append("| template | tier | cycle | script_id | source | hotspots | mechanisms | BFS | warnings |")
-        lines.append("| --- | ---: | ---: | --- | --- | ---: | ---: | ---: | --- |")
+        lines.append("| template | tier | cycle | script_id | source | hotspots | mechanisms | layouts | clues | BFS | warnings |")
+        lines.append("| --- | ---: | ---: | --- | --- | ---: | ---: | --- | --- | ---: | --- |")
         for item in generated:
             lines.append(
                 "| {template_id} | {tier} | {cycle} | `{script_id}` | {source} | {hotspot_count} | "
-                "{mechanism_count} | {bfs_solved} | {warnings} |".format(
+                "{mechanism_count} | {layouts} | {clues} | {bfs_solved} | {warnings} |".format(
                     template_id=item.get("template_id"),
                     tier=item.get("tier"),
                     cycle=item.get("cycle"),
@@ -406,6 +686,8 @@ def render_nightgen_report(report: dict[str, Any], title: str = "Nightgen report
                     source=item.get("source"),
                     hotspot_count=item.get("hotspot_count"),
                     mechanism_count=item.get("mechanism_count"),
+                    layouts=", ".join(item.get("layout_ids") or []) or "-",
+                    clues=", ".join(item.get("clue_ids") or []) or "-",
                     bfs_solved=item.get("bfs_solved"),
                     warnings=", ".join(item.get("warnings") or []) or "-",
                 )

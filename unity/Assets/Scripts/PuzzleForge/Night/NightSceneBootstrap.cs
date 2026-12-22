@@ -1,4 +1,5 @@
 using System;
+using System.IO;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -14,10 +15,16 @@ namespace PuzzleForge.Night
     {
         [SerializeField] private string scriptResourcePath = "night_scripts/night1";
 
+        // Optional explicit catalog. When empty, the bootstrap looks for
+        // Resources/night_catalogs/<script name> so ordinary scenes stay
+        // configuration-free.
+        [SerializeField] private string variantCatalogResourcePath = "";
+
         public SceneRuntime Runtime { get; private set; }
         public SceneView View { get; private set; }
         public bool IsReady { get; private set; }
         public string LoadError { get; private set; }
+        public string ResolvedResourcePath { get; private set; }
 
         public string ScriptResourcePath
         {
@@ -27,7 +34,84 @@ namespace PuzzleForge.Night
 
         private void Awake()
         {
-            LoadFromResources(scriptResourcePath);
+            LoadFromResources(ResolveResourcePath(scriptResourcePath));
+        }
+
+        /// <summary>
+        /// Pick one variant from an optional catalog so a replay does not show the
+        /// exact same mirror layout. Explicit individual resource paths bypass the
+        /// catalog because no matching catalog resource exists.
+        /// </summary>
+        private string ResolveResourcePath(string basePath)
+        {
+            if (string.IsNullOrEmpty(basePath))
+            {
+                return basePath;
+            }
+
+            var catalogPath = variantCatalogResourcePath;
+            if (string.IsNullOrEmpty(catalogPath))
+            {
+                var baseName = Path.GetFileNameWithoutExtension(basePath);
+                if (string.IsNullOrEmpty(baseName))
+                {
+                    return basePath;
+                }
+                catalogPath = "night_catalogs/" + baseName;
+            }
+
+            var asset = Resources.Load<TextAsset>(catalogPath);
+            if (asset == null)
+            {
+                return basePath;
+            }
+
+            NightVariantCatalog catalog = null;
+            try
+            {
+                catalog = JsonUtility.FromJson<NightVariantCatalog>(asset.text);
+            }
+            catch (Exception ex)
+            {
+                Debug.LogWarning("[PuzzleForge] Could not parse variant catalog '" + catalogPath +
+                                 "': " + ex.Message);
+            }
+
+            if (catalog == null || catalog.variants == null || catalog.variants.Length == 0)
+            {
+                return basePath;
+            }
+
+            var count = catalog.variants.Length;
+            var start = (int)(DateTime.UtcNow.Ticks % count);
+            var preferenceKey = "puzzleforge.night.variant." + catalogPath;
+            var lastIndex = PlayerPrefs.GetInt(preferenceKey, -1);
+            if (count > 1 && lastIndex >= 0 && lastIndex < count && start == lastIndex)
+            {
+                // Avoid showing the exact same mirror layout twice in a row.
+                start = (start + 1) % count;
+            }
+
+            for (var offset = 0; offset < count; offset++)
+            {
+                var index = (start + offset) % count;
+                var candidate = catalog.variants[index];
+                if (string.IsNullOrEmpty(candidate))
+                {
+                    continue;
+                }
+                SceneScript ignored;
+                string error;
+                if (SceneScriptLoader.TryLoadFromResources(candidate, out ignored, out error))
+                {
+                    PlayerPrefs.SetInt(preferenceKey, index);
+                    PlayerPrefs.Save();
+                    Debug.Log("[PuzzleForge] Selected night variant '" + candidate + "'.");
+                    return candidate;
+                }
+                Debug.LogWarning("[PuzzleForge] Skipping invalid night variant '" + candidate + "': " + error);
+            }
+            return basePath;
         }
 
         /// <summary>Load and start a script resource (without the .json extension).</summary>
@@ -43,6 +127,7 @@ namespace PuzzleForge.Night
             {
                 var script = SceneScriptLoader.LoadFromResources(resourcePath);
                 StartWithScript(script);
+                ResolvedResourcePath = resourcePath;
                 LoadError = null;
                 return true;
             }

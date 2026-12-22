@@ -18,26 +18,66 @@
           "id": "tide_note",
           "label": "墙上刻痕",
           "kind": "inspect",
-          "rect": [0.14, 0.22, 0.14, 0.18],
-          "visual": {"shape": "glyph", "color": "#D7CBA8", "rotation": 0, "glyph": "刻", "glyph_size": 58},
+          "rect": [
+            0.14,
+            0.22,
+            0.14,
+            0.18
+          ],
+          "visual": {
+            "shape": "glyph",
+            "color": "#D7CBA8",
+            "rotation": 0,
+            "glyph": "刻",
+            "glyph_size": 58
+          },
           "requires": [],
           "forbids": [],
-          "message": "检修顺序：蓝、红、绿。阀门要停在第四格。",
-          "effects": [],
+          "message": "你用指尖描下刻痕，把这一条抄进了手记。",
+          "effects": [
+            {
+              "op": "add_clue",
+              "clue": "clue_switch_order"
+            },
+            {
+              "op": "message",
+              "text": "你用指尖描下刻痕，把这一条抄进了手记。"
+            }
+          ],
           "rules": []
         },
         {
           "id": "crank",
           "label": "摇柄",
           "kind": "pickup",
-          "rect": [0.68, 0.62, 0.10, 0.16],
-          "visual": {"shape": "rect", "color": "#8A97A6", "rotation": -20},
+          "rect": [
+            0.68,
+            0.62,
+            0.1,
+            0.16
+          ],
+          "visual": {
+            "shape": "rect",
+            "color": "#8A97A6",
+            "rotation": -20
+          },
           "requires": [],
-          "forbids": ["crank_taken"],
+          "forbids": [
+            "crank_taken"
+          ],
           "effects": [
-            {"op": "give_item", "item": "crank"},
-            {"op": "set_flag", "flag": "crank_taken"},
-            {"op": "message", "text": "你从缆绳堆里抽出一根摇柄。"}
+            {
+              "op": "give_item",
+              "item": "crank"
+            },
+            {
+              "op": "set_flag",
+              "flag": "crank_taken"
+            },
+            {
+              "op": "message",
+              "text": "你从缆绳堆里抽出一根摇柄。"
+            }
           ],
           "rules": []
         }
@@ -53,10 +93,23 @@
           "label": "闸刀",
           "kind": "mechanism",
           "mechanism_id": "breaker_seq",
-          "rect": [0.16, 0.34, 0.20, 0.24],
-          "visual": {"shape": "glyph", "color": "#A86B4A", "rotation": 0, "glyph": "闸", "glyph_size": 72},
+          "rect": [
+            0.16,
+            0.34,
+            0.2,
+            0.24
+          ],
+          "visual": {
+            "shape": "glyph",
+            "color": "#A86B4A",
+            "rotation": 0,
+            "glyph": "闸",
+            "glyph_size": 72
+          },
           "requires": [],
-          "forbids": ["breaker_on"],
+          "forbids": [
+            "breaker_on"
+          ],
           "effects": [],
           "rules": []
         },
@@ -64,22 +117,52 @@
           "id": "generator",
           "label": "发电机",
           "kind": "use_target",
-          "rect": [0.44, 0.38, 0.18, 0.25],
-          "visual": {"shape": "glyph", "color": "#75818F", "rotation": 0, "glyph": "机", "glyph_size": 72},
-          "requires": ["breaker_on"],
-          "forbids": ["power_on"],
+          "rect": [
+            0.44,
+            0.38,
+            0.18,
+            0.25
+          ],
+          "visual": {
+            "shape": "glyph",
+            "color": "#75818F",
+            "rotation": 0,
+            "glyph": "机",
+            "glyph_size": 72
+          },
+          "requires": [
+            "breaker_on"
+          ],
+          "forbids": [
+            "power_on"
+          ],
           "message": "发电机沉默着，需要摇柄带动。",
           "reject_message": "发电机沉默着，需要摇柄带动。",
           "effects": [],
           "rules": [
             {
-              "requires": ["breaker_on"],
-              "forbids": ["power_on"],
-              "accepts": ["crank"],
+              "requires": [
+                "breaker_on"
+              ],
+              "forbids": [
+                "power_on"
+              ],
+              "accepts": [
+                "crank"
+              ],
               "effects": [
-                {"op": "consume_item", "item": "crank"},
-                {"op": "set_flag", "flag": "power_on"},
-                {"op": "message", "text": "摇柄咬合，发电机低吼着醒了过来。"}
+                {
+                  "op": "consume_item",
+                  "item": "crank"
+                },
+                {
+                  "op": "set_flag",
+                  "flag": "power_on"
+                },
+                {
+                  "op": "message",
+                  "text": "摇柄咬合，发电机低吼着醒了过来。"
+                }
               ]
             }
           ]
@@ -89,25 +172,90 @@
           "label": "阀门",
           "kind": "mechanism",
           "mechanism_id": "valve_dial",
-          "rect": [0.72, 0.38, 0.16, 0.22],
-          "visual": {"shape": "circle", "color": "#9A6B4F", "rotation": 0},
+          "rect": [
+            0.72,
+            0.38,
+            0.16,
+            0.22
+          ],
+          "visual": {
+            "shape": "circle",
+            "color": "#9A6B4F",
+            "rotation": 0
+          },
           "requires": [],
-          "forbids": ["valve_set"],
+          "forbids": [
+            "valve_set"
+          ],
           "effects": [],
+          "rules": []
+        },
+        {
+          "id": "valve_note",
+          "label": "旧纸条",
+          "kind": "inspect",
+          "rect": [
+            0.46,
+            0.68,
+            0.14,
+            0.13
+          ],
+          "visual": {
+            "shape": "glyph",
+            "color": "#D9CFB4",
+            "rotation": 0,
+            "glyph": "纸",
+            "glyph_size": 56
+          },
+          "requires": [],
+          "forbids": [],
+          "message": "纸条上只有一句话，你把它抄进了手记。",
+          "effects": [
+            {
+              "op": "add_clue",
+              "clue": "clue_valve_setting"
+            },
+            {
+              "op": "message",
+              "text": "纸条上只有一句话，你把它抄进了手记。"
+            }
+          ],
           "rules": []
         },
         {
           "id": "signal_lamp",
           "label": "信号灯",
           "kind": "goal",
-          "rect": [0.72, 0.12, 0.15, 0.18],
-          "visual": {"shape": "glyph", "color": "#FFD27A", "rotation": 0, "glyph": "灯", "glyph_size": 68},
-          "requires": ["power_on", "valve_set"],
-          "forbids": ["lamp_on"],
+          "rect": [
+            0.72,
+            0.12,
+            0.15,
+            0.18
+          ],
+          "visual": {
+            "shape": "glyph",
+            "color": "#FFD27A",
+            "rotation": 0,
+            "glyph": "灯",
+            "glyph_size": 68
+          },
+          "requires": [
+            "power_on",
+            "valve_set"
+          ],
+          "forbids": [
+            "lamp_on"
+          ],
           "message": "电流和水压都到位了，只差合上这一盏灯。",
           "effects": [
-            {"op": "set_flag", "flag": "lamp_on"},
-            {"op": "message", "text": "灯亮了，潮声退到了墙外。"}
+            {
+              "op": "set_flag",
+              "flag": "lamp_on"
+            },
+            {
+              "op": "message",
+              "text": "灯亮了，潮声退到了墙外。"
+            }
           ],
           "rules": []
         }
@@ -115,7 +263,12 @@
     }
   ],
   "items": [
-    {"id": "crank", "label": "摇柄", "glyph": "摇", "description": "一根带木柄的铁摇柄，能带动老式发电机。"}
+    {
+      "id": "crank",
+      "label": "摇柄",
+      "glyph": "摇",
+      "description": "一根带木柄的铁摇柄，能带动老式发电机。"
+    }
   ],
   "mechanisms": [
     {
@@ -123,15 +276,30 @@
       "type": "switch_sequence",
       "params": {
         "switches": [
-          {"id": "red", "label": "红"},
-          {"id": "blue", "label": "蓝"},
-          {"id": "green", "label": "绿"}
+          {
+            "id": "red",
+            "label": "红"
+          },
+          {
+            "id": "blue",
+            "label": "蓝"
+          },
+          {
+            "id": "green",
+            "label": "绿"
+          }
         ],
         "length": 3
       },
-      "answer": ["blue", "red", "green"],
+      "answer": [
+        "blue",
+        "red",
+        "green"
+      ],
       "reward": {
-        "flags": ["breaker_on"],
+        "flags": [
+          "breaker_on"
+        ],
         "items": [],
         "message": "闸刀合上，电流声沿着管道爬开。"
       },
@@ -140,33 +308,63 @@
     {
       "id": "valve_dial",
       "type": "slider",
-      "params": {"min": 0, "max": 6, "step": 1, "label": "阀门刻度", "unit": "格"},
-      "answer": ["4"],
+      "params": {
+        "min": 0,
+        "max": 6,
+        "step": 1,
+        "label": "阀门刻度",
+        "unit": "格"
+      },
+      "answer": [
+        "4"
+      ],
       "reward": {
-        "flags": ["valve_set"],
+        "flags": [
+          "valve_set"
+        ],
         "items": [],
         "message": "阀门停在第 4 格，水压表轻轻颤了一下。"
       },
       "reject_message": "水压不对，刻度还得再调。"
     }
   ],
-  "goals": ["power_on", "valve_set", "lamp_on"],
+  "goals": [
+    "power_on",
+    "valve_set",
+    "lamp_on"
+  ],
   "narrative": {
     "intro": "潮水退去后，配电室重新有了电。\n可灯还是不亮。",
     "outro": "灯亮了。潮声退到了墙外。",
     "memory": "示例脚本：多房间 + switch_sequence + slider。",
     "hints": [
-      "配电室墙上的刻痕说明了闸刀的顺序。",
+      "潮汐室墙上的刻痕记着闸刀顺序；配电室那张旧纸条记着阀门刻度。",
       "摇柄在潮汐室的角落，发电机需要它。",
-      "闸刀：蓝 → 红 → 绿；阀门调到 4 格。"
+      "两条线索都在手记里：用刻痕和图例推出闸刀顺序，再把阀门对到纸条上的刻度。"
     ]
   },
   "meta": {
     "step_count": 5,
     "room_count": 2,
-    "hotspot_count": 6,
+    "hotspot_count": 7,
     "distractor_count": 0,
     "source": "manual",
     "model": null
-  }
+  },
+  "clues": [
+    {
+      "id": "clue_switch_order",
+      "title": "闸刀顺序",
+      "text": "潮汐室墙上的刻痕：蓝 → 红 → 绿。",
+      "source": "潮汐室墙面",
+      "mechanism_id": "breaker_seq"
+    },
+    {
+      "id": "clue_valve_setting",
+      "title": "阀门刻度",
+      "text": "阀门要停在第四格。",
+      "source": "配电室旧纸条",
+      "mechanism_id": "valve_dial"
+    }
+  ]
 }

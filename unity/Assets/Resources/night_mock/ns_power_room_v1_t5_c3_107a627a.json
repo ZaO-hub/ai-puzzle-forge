@@ -1,0 +1,492 @@
+{
+  "schema_version": 1,
+  "script_id": "ns_power_room_v1_t5_c3_107a627a",
+  "template_id": "power_room_v1",
+  "title": "配电间",
+  "cycle": 3,
+  "day": 11,
+  "tier": 5,
+  "theme": "mist-harbor",
+  "estimated_seconds": 380,
+  "rooms": [
+    {
+      "id": "power_room",
+      "name": "配电间",
+      "background": "power_room",
+      "hotspots": [
+        {
+          "id": "tool_pickup",
+          "label": "绝缘钳",
+          "kind": "pickup",
+          "rect": [
+            0.12,
+            0.6,
+            0.1,
+            0.14
+          ],
+          "visual": {
+            "shape": "rect",
+            "color": "#A7B3BF",
+            "rotation": 12
+          },
+          "requires": [],
+          "forbids": [
+            "tool_taken"
+          ],
+          "message": "你从配电间角落捡起一把绝缘钳。",
+          "effects": [
+            {
+              "op": "give_item",
+              "item": "tool"
+            },
+            {
+              "op": "set_flag",
+              "flag": "tool_taken"
+            },
+            {
+              "op": "message",
+              "text": "你从配电间角落捡起一把绝缘钳。"
+            }
+          ],
+          "rules": []
+        },
+        {
+          "id": "inspect_box",
+          "label": "旧配电图",
+          "kind": "inspect",
+          "rect": [
+            0.08,
+            0.16,
+            0.2,
+            0.26
+          ],
+          "visual": {
+            "shape": "rect",
+            "color": "#D9CFB4"
+          },
+          "requires": [],
+          "forbids": [],
+          "message": "墙上的旧配电图已经褪色，只看得清几根粗线通向楼梯。",
+          "effects": [
+            {
+              "op": "message",
+              "text": "墙上的旧配电图已经褪色，只看得清几根粗线通向楼梯。"
+            }
+          ],
+          "rules": []
+        },
+        {
+          "id": "toolbox",
+          "label": "工具箱",
+          "kind": "use_target",
+          "rect": [
+            0.36,
+            0.54,
+            0.18,
+            0.18
+          ],
+          "visual": {
+            "shape": "rect",
+            "color": "#4F3828"
+          },
+          "requires": [],
+          "forbids": [
+            "toolbox_open"
+          ],
+          "message": "墙上的工具箱挂着锁，卡扣锈得发黑。",
+          "reject_message": "墙上的工具箱挂着锁，卡扣锈得发黑。",
+          "effects": [],
+          "rules": [
+            {
+              "requires": [],
+              "forbids": [
+                "toolbox_open"
+              ],
+              "accepts": [
+                "tool"
+              ],
+              "effects": [
+                {
+                  "op": "consume_item",
+                  "item": "tool"
+                },
+                {
+                  "op": "give_item",
+                  "item": "wire"
+                },
+                {
+                  "op": "set_flag",
+                  "flag": "toolbox_open"
+                },
+                {
+                  "op": "message",
+                  "text": "工具箱弹开，里面除了一截铜线，还有一张写满符号的旧纸。"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "wiring",
+          "label": "接线槽",
+          "kind": "use_target",
+          "rect": [
+            0.6,
+            0.22,
+            0.18,
+            0.22
+          ],
+          "visual": {
+            "shape": "rect",
+            "color": "#3C4A55"
+          },
+          "requires": [],
+          "forbids": [
+            "wire_connected"
+          ],
+          "message": "接线槽里断着一截线，合闸前得先把它接好。",
+          "reject_message": "接线槽里断着一截线，合闸前得先把它接好。",
+          "effects": [],
+          "rules": [
+            {
+              "requires": [],
+              "forbids": [
+                "wire_connected"
+              ],
+              "accepts": [
+                "wire"
+              ],
+              "effects": [
+                {
+                  "op": "consume_item",
+                  "item": "wire"
+                },
+                {
+                  "op": "set_flag",
+                  "flag": "wire_connected"
+                },
+                {
+                  "op": "message",
+                  "text": "铜线接进端子，配电间深处传来一阵低沉的嗡鸣。"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "breaker_panel",
+          "label": "闸刀面板",
+          "kind": "mechanism",
+          "rect": [
+            0.8,
+            0.2,
+            0.16,
+            0.28
+          ],
+          "visual": {
+            "shape": "rect",
+            "color": "#2E3842"
+          },
+          "mechanism_id": "breaker",
+          "requires": [
+            "wire_connected"
+          ],
+          "forbids": [
+            "power_on"
+          ],
+          "effects": [],
+          "rules": []
+        },
+        {
+          "id": "cabinet_lock",
+          "label": "符号抽屉锁",
+          "kind": "mechanism",
+          "rect": [
+            0.7,
+            0.54,
+            0.2,
+            0.2
+          ],
+          "visual": {
+            "shape": "rect",
+            "color": "#4A3426"
+          },
+          "mechanism_id": "cabinet_lock",
+          "requires": [
+            "power_on"
+          ],
+          "forbids": [
+            "cabinet_open"
+          ],
+          "effects": [],
+          "rules": []
+        },
+        {
+          "id": "exit_door",
+          "label": "安全门",
+          "kind": "use_target",
+          "rect": [
+            0.4,
+            0.24,
+            0.14,
+            0.28
+          ],
+          "visual": {
+            "shape": "rect",
+            "color": "#2C3238"
+          },
+          "requires": [
+            "cabinet_open"
+          ],
+          "forbids": [
+            "exit_opened"
+          ],
+          "message": "安全门关着，门后就是通往楼梯间的过道。",
+          "reject_message": "安全门关着，门后就是通往楼梯间的过道。",
+          "effects": [],
+          "rules": [
+            {
+              "requires": [
+                "cabinet_open"
+              ],
+              "forbids": [
+                "exit_opened"
+              ],
+              "accepts": [
+                "key"
+              ],
+              "effects": [
+                {
+                  "op": "consume_item",
+                  "item": "key"
+                },
+                {
+                  "op": "set_flag",
+                  "flag": "exit_opened"
+                },
+                {
+                  "op": "message",
+                  "text": "安全门打开，楼梯间的冷风灌进配电间。"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "distractor_1",
+          "label": "烧黑的保险盒",
+          "kind": "inspect",
+          "rect": [
+            0.015,
+            0.02,
+            0.1,
+            0.085
+          ],
+          "visual": {
+            "shape": "rect",
+            "color": "#555B63"
+          },
+          "requires": [],
+          "forbids": [],
+          "effects": [
+            {
+              "op": "message",
+              "text": "这里没有特别的线索。"
+            }
+          ],
+          "rules": [],
+          "message": "这里没有特别的线索。"
+        },
+        {
+          "id": "distractor_2",
+          "label": "成卷的旧胶布",
+          "kind": "inspect",
+          "rect": [
+            0.15,
+            0.02,
+            0.1,
+            0.085
+          ],
+          "visual": {
+            "shape": "rect",
+            "color": "#555B63"
+          },
+          "requires": [],
+          "forbids": [],
+          "effects": [
+            {
+              "op": "message",
+              "text": "这里没有特别的线索。"
+            }
+          ],
+          "rules": [],
+          "message": "这里没有特别的线索。"
+        },
+        {
+          "id": "distractor_3",
+          "label": "断了的电线",
+          "kind": "inspect",
+          "rect": [
+            0.285,
+            0.02,
+            0.1,
+            0.085
+          ],
+          "visual": {
+            "shape": "rect",
+            "color": "#555B63"
+          },
+          "requires": [],
+          "forbids": [],
+          "effects": [
+            {
+              "op": "message",
+              "text": "这里没有特别的线索。"
+            }
+          ],
+          "rules": [],
+          "message": "这里没有特别的线索。"
+        },
+        {
+          "id": "distractor_4",
+          "label": "落灰的仪表盘",
+          "kind": "inspect",
+          "rect": [
+            0.42,
+            0.02,
+            0.1,
+            0.085
+          ],
+          "visual": {
+            "shape": "rect",
+            "color": "#555B63"
+          },
+          "requires": [],
+          "forbids": [],
+          "effects": [
+            {
+              "op": "message",
+              "text": "这里没有特别的线索。"
+            }
+          ],
+          "rules": [],
+          "message": "这里没有特别的线索。"
+        }
+      ]
+    }
+  ],
+  "items": [
+    {
+      "id": "tool",
+      "label": "绝缘钳",
+      "glyph": "钳",
+      "description": "一把能拧开工具箱卡扣的旧工具。"
+    },
+    {
+      "id": "wire",
+      "label": "接线端子",
+      "glyph": "线",
+      "description": "一截铜线，能把断开的线路重新接上。"
+    },
+    {
+      "id": "key",
+      "label": "配电间钥匙",
+      "glyph": "钥",
+      "description": "一把旧钥匙，能打开配电间尽头的安全门。"
+    }
+  ],
+  "mechanisms": [
+    {
+      "id": "breaker",
+      "type": "switch_sequence",
+      "params": {
+        "switches": [
+          {
+            "id": "a",
+            "label": "红"
+          },
+          {
+            "id": "b",
+            "label": "蓝"
+          },
+          {
+            "id": "c",
+            "label": "绿"
+          }
+        ],
+        "length": 3
+      },
+      "answer": [
+        "a",
+        "b",
+        "c"
+      ],
+      "clue": [
+        "闸旁图例：红=△，蓝=□，绿=○",
+        "刻痕顺序：△ → □ → ○"
+      ],
+      "reward": {
+        "flags": [
+          "power_on"
+        ],
+        "items": [],
+        "message": "三个开关依次合上，配电柜的指示灯亮起，下面的铁抽屉弹开了。"
+      },
+      "reject_message": "拉闸顺序不对，继电器咔哒一声全部弹回。"
+    },
+    {
+      "id": "cabinet_lock",
+      "type": "symbol_lock",
+      "params": {
+        "slots": 3,
+        "symbols": [
+          "○",
+          "△",
+          "□",
+          "◇"
+        ]
+      },
+      "answer": [
+        "○",
+        "△",
+        "□"
+      ],
+      "clue": [
+        "锁旁图例：○=4，△=3，□=2，◇=1",
+        "刻痕顺序：4 → 3 → 2"
+      ],
+      "reward": {
+        "flags": [
+          "cabinet_open"
+        ],
+        "items": [
+          "key"
+        ],
+        "message": "符号锁咔地一声打开，抽屉里躺着一把安全门钥匙。"
+      },
+      "reject_message": "符号锁没有动，三枚符号的顺序不对。"
+    }
+  ],
+  "clues": [],
+  "goals": [
+    "exit_opened"
+  ],
+  "narrative": {
+    "intro": "配电间的空气里有股焦味。你按下墙上的开关，头顶的灯管只闪了一下，又暗了下去。",
+    "outro": "安全门在身后合上，配电柜的嗡鸣声渐渐被楼梯间的风声盖过。",
+    "memory": "老秦的日志：配电间有三道关。先接线，再合闸，最后才轮到那只符号锁抽屉。顺序错了，灯就保不住。",
+    "hints": [
+      "先在配电间角落找找能打开工具箱的工具。",
+      "接线槽接好后，再去拉闸面板按顺序合闸。",
+      "符号盘和闸面各有图例；先把符号读成数字或颜色，再看刻痕。"
+    ]
+  },
+  "meta": {
+    "step_count": 6,
+    "room_count": 1,
+    "hotspot_count": 11,
+    "distractor_count": 4,
+    "source": "template",
+    "model": null
+  }
+}

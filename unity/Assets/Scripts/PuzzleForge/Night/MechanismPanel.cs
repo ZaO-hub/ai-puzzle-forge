@@ -5,8 +5,8 @@ using UnityEngine.UI;
 namespace PuzzleForge.Night
 {
     /// <summary>
-    /// Base class for the three mechanism panels. The panel owns only the local
-    /// input widgets; confirmation, answer comparison and rewards go through the
+    /// Base class for the mechanism panels. The panel owns only the local input
+    /// widgets; confirmation, answer comparison and rewards go through the
     /// SceneRuntime via the onSubmit callback.
     /// </summary>
     public abstract class MechanismPanel : MonoBehaviour
@@ -99,8 +99,14 @@ namespace PuzzleForge.Night
             var titleRt = SceneUi.Centered("Title", Frame, new Vector2(0f, 250f), new Vector2(800f, 64f));
             SceneUi.Label(titleRt, BuildTitle(), 40, SceneUi.ColText, TextAnchor.MiddleCenter);
 
-            var hintRt = SceneUi.Centered("Instruction", Frame, new Vector2(0f, 195f), new Vector2(800f, 40f));
-            SceneUi.Label(hintRt, InstructionText, 22, SceneUi.ColDim, TextAnchor.MiddleCenter);
+            var clueText = BuildClueText();
+            var hasClue = !string.IsNullOrEmpty(clueText);
+            var hintRt = SceneUi.Centered("Instruction", Frame,
+                new Vector2(0f, hasClue ? 162f : 195f),
+                new Vector2(800f, hasClue ? 80f : 40f));
+            SceneUi.Label(hintRt,
+                hasClue ? InstructionText + "\n" + clueText : InstructionText,
+                hasClue ? 18 : 22, SceneUi.ColDim, TextAnchor.MiddleCenter);
 
             var feedbackRt = SceneUi.Centered("Feedback", Frame, new Vector2(0f, -140f), new Vector2(800f, 46f));
             FeedbackText = SceneUi.Label(feedbackRt, "", 25, new Color(1f, 0.68f, 0.58f),
@@ -121,6 +127,24 @@ namespace PuzzleForge.Night
                     new Vector2(0.5f, 0.5f), new Vector2(0f, -245f), new Vector2(230f, 70f),
                     new Color(0.30f, 0.32f, 0.40f), 30, Cancel);
             }
+        }
+
+        private string BuildClueText()
+        {
+            if (Mechanism == null || Mechanism.clue == null || Mechanism.clue.Length == 0)
+            {
+                return "";
+            }
+            var lines = new System.Collections.Generic.List<string>();
+            for (var i = 0; i < Mechanism.clue.Length; i++)
+            {
+                var line = Mechanism.clue[i];
+                if (!string.IsNullOrEmpty(line))
+                {
+                    lines.Add(line);
+                }
+            }
+            return string.Join("\n", lines.ToArray());
         }
 
         private string BuildTitle()
@@ -144,6 +168,7 @@ namespace PuzzleForge.Night
                 case "symbol_lock": return "符号锁";
                 case "switch_sequence": return "开关序列";
                 case "slider": return "刻度盘";
+                case "mirror_light": return "镜阵";
                 default: return "机关";
             }
         }
@@ -173,6 +198,9 @@ namespace PuzzleForge.Night
                     break;
                 case "slider":
                     panel = go.AddComponent<SliderPanel>();
+                    break;
+                case "mirror_light":
+                    panel = go.AddComponent<MirrorLightPanel>();
                     break;
                 default:
                     panel = go.AddComponent<UnsupportedMechanismPanel>();

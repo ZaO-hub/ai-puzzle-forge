@@ -7,11 +7,12 @@ from collections import deque
 from dataclasses import dataclass, field
 from typing import Any
 
+from . import mirror
 from .templates import _domain, get_fill
 
-VALID_OPS = {"give_item", "consume_item", "consume_selected", "set_flag", "clear_flag", "message"}
+VALID_OPS = {"give_item", "consume_item", "consume_selected", "set_flag", "clear_flag", "message", "add_clue"}
 VALID_KINDS = {"pickup", "use_target", "mechanism", "inspect", "goal"}
-VALID_MECHANISMS = {"symbol_lock", "switch_sequence", "slider"}
+VALID_MECHANISMS = {"symbol_lock", "switch_sequence", "slider", "mirror_light"}
 VALID_SHAPES = {"rect", "circle", "glyph", "glow"}
 COLOR_RE = re.compile(r"^#(?:[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$")
 
@@ -240,6 +241,31 @@ def validate_scene_script(script: dict[str, Any]) -> ValidationReport:
         if not str(item.get("label") or "").strip():
             report.error("item.label", f"item {item_id} has an empty label")
 
+    clue_ids: set[str] = set()
+    clue_producers: set[str] = set()
+    clue_mechanism_refs: list[tuple[str, str]] = []
+    clues = script.get("clues") or []
+    if not isinstance(clues, list):
+        report.error("clue.shape", "clues must be a list")
+        clues = []
+    for index, clue in enumerate(clues):
+        if not isinstance(clue, dict):
+            report.error("clue.shape", f"clues[{index}] must be an object")
+            continue
+        clue_id = str(clue.get("id") or "")
+        if not clue_id:
+            report.error("clue.id", f"clues[{index}].id is required")
+        elif clue_id in clue_ids:
+            report.error("clue.duplicate", f"duplicate clue id: {clue_id}")
+        clue_ids.add(clue_id)
+        if not str(clue.get("text") or "").strip():
+            report.error("clue.text", f"clue {clue_id or index} has empty text")
+        mechanism_id = str(clue.get("mechanism_id") or "")
+        if not mechanism_id:
+            report.error("clue.mechanism", f"clue {clue_id or index} needs mechanism_id")
+        else:
+            clue_mechanism_refs.append((clue_id or str(index), mechanism_id))
+
     mechanisms = script.get("mechanisms") or []
     mechanism_ids: set[str] = set()
     flag_producers: set[str] = set()
@@ -269,6 +295,14 @@ def validate_scene_script(script: dict[str, Any]) -> ValidationReport:
                 flag_producers.add(str(effect["flag"]))
         elif op == "message" and not str(effect.get("text") or "").strip():
             report.warning("effect.message_empty", f"{location}: message text is empty")
+        elif op == "add_clue":
+            clue_id = str(effect.get("clue") or "")
+            if not clue_id:
+                report.error("effect.clue", f"{location}: add_clue needs clue")
+            elif clue_id not in clue_ids:
+                report.error("effect.clue_unknown", f"{location}: unknown clue {clue_id}")
+            else:
+                clue_producers.add(clue_id)
 
     def check_visual(visual: Any, location: str) -> None:
         if visual is None:
@@ -362,6 +396,23 @@ def validate_scene_script(script: dict[str, Any]) -> ValidationReport:
                     else:
                         if not lo <= numeric <= hi:
                             report.error("mechanism.answer", f"mechanism {mech_id}: slider answer {numeric} outside min/max")
+        elif mech_type == "mirror_light":
+            for message in mirror.validate_params(params, answer):
+                report.error("mechanism.mirror", f"mechanism {mech_id}: {message}")
+
+        # Generated clues must not be the raw answer. They should be a
+        # transformation (legend/code or relative arithmetic) instead.
+        clue = mechanism.get("clue")
+        if clue is not None:
+            if not isinstance(clue, list) or any(
+                not isinstance(line, str) or not line.strip() for line in clue
+            ):
+                report.error("mechanism.clue", f"mechanism {mech_id}: clue must be a list of non-empty strings")
+            elif len(answer) >= 2:
+                joined = "".join(answer)
+                for line in clue:
+                    if joined and joined in line:
+                        report.error("mechanism.clue", f"mechanism {mech_id}: clue leaks the raw answer")
         reward = mechanism.get("reward") or {}
         for flag in reward.get("flags") or []:
             if not str(flag).strip():
@@ -377,6 +428,25 @@ def validate_scene_script(script: dict[str, Any]) -> ValidationReport:
                 answer_strings.append(value)
         if len(answer) >= 2:
             answer_strings.append("".join(answer))
+
+    clue_cards_by_mechanism: dict[str, list[str]] = {}
+    for clue_id, mechanism_id in clue_mechanism_refs:
+        if mechanism_id not in mechanism_ids:
+            report.error(
+                "clue.mechanism_unknown",
+                f"clue {clue_id} references unknown mechanism {mechanism_id}",
+            )
+            continue
+        clue_cards_by_mechanism.setdefault(mechanism_id, []).append(clue_id)
+    for mechanism in mechanisms:
+        if not isinstance(mechanism, dict):
+            continue
+        mechanism_id = str(mechanism.get("id") or "")
+        if mechanism_id in clue_cards_by_mechanism and mechanism.get("clue"):
+            report.error(
+                "mechanism.clue_duplicate",
+                f"mechanism {mechanism_id} has both clue cards and inline clue text",
+            )
 
     rooms = script.get("rooms") or []
     if not rooms:
@@ -454,6 +524,10 @@ def validate_scene_script(script: dict[str, Any]) -> ValidationReport:
                         report.error("rule.accepts", f"{location}.rules: unknown accepted item {item}")
                 for effect in rule.get("effects") or []:
                     check_effect(effect, f"{location}.rules.effects")
+
+    for clue_id in sorted(clue_ids):
+        if clue_id not in clue_producers:
+            report.error("clue.unproducible", f"clue {clue_id} is never collected by add_clue")
 
     for goal in goals:
         if goal not in flag_producers:

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using System.Threading.Tasks;
 using PuzzleForge.Core;
@@ -27,6 +28,12 @@ namespace PuzzleForge.Run
         public float[] day_scores = new float[0];
         public int[] day_tiers = new int[0];
         public string[] day_surveys = new string[0];
+        public string[] used_script_ids = new string[0];
+        public string[] recent_template_ids = new string[0];
+        public string[] recent_mechanism_signatures = new string[0];
+        public int pending_day;
+        public string pending_script_resource;
+        public string pending_script_id;
         public int cycles_passed;
         public int last_completed_day;
         public string last_response_json;
@@ -44,6 +51,7 @@ namespace PuzzleForge.Run
         private const float Threshold = 60f;
 
         private readonly MockRunConfig _config;
+        private readonly Dictionary<string, SceneScript> _deckCache = new Dictionary<string, SceneScript>();
 
         public MockRunConfig Config { get { return _config; } }
 
@@ -153,7 +161,7 @@ namespace PuzzleForge.Run
                     "requested day " + day + " but run is on day " + state.day);
             }
 
-            var script = LoadDayScript(day);
+            var script = LoadDayScript(record, day, state.tier, state.cycle, runId);
             script.day = day;
             script.cycle = state.cycle;
             script.tier = state.tier;
@@ -193,7 +201,7 @@ namespace PuzzleForge.Run
                 metrics = new DayMetrics();
             }
 
-            var script = LoadDayScript(day);
+            var script = LoadDayScript(record, day, state.tier, state.cycle, runId);
             var expected = script.estimated_seconds > 0 ? script.estimated_seconds : 300;
             DayComponents components;
             var score = ComputeScore(metrics, expected, out components);
@@ -570,11 +578,326 @@ namespace PuzzleForge.Run
             return DateTime.UtcNow.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", CultureInfo.InvariantCulture);
         }
 
-        private SceneScript LoadDayScript(int day)
+        private SceneScript LoadDayScript(MockRunRecord record, int day, int tier, int cycle, string runId)
         {
-            var resources = _config.script_resources;
-            var index = Mathf.Abs(day - 1) % resources.Length;
-            return SceneScriptLoader.LoadFromResources(resources[index]);
+            var pendingResource = record.pending_script_resource;
+            if (record.pending_day == day && !string.IsNullOrEmpty(pendingResource))
+            {
+                SceneScript pending;
+                string pendingError;
+                if (SceneScriptLoader.TryLoadFromResources(pendingResource, out pending, out pendingError))
+                {
+                    return pending;
+                }
+            }
+
+            string resource = null;
+            SceneScript script = null;
+            string error;
+
+            // Day 1 is always a Night 1 tutorial variant. From day 2 on, the
+            // mock walks a generated deck of different templates and mechanisms.
+            if (day == 1)
+            {
+                resource = ResolveTierVariant("night_scripts/night1", tier, runId, day);
+                if (string.IsNullOrEmpty(resource) ||
+                    !SceneScriptLoader.TryLoadFromResources(resource, out script, out error))
+                {
+                    script = null;
+                    resource = null;
+                }
+            }
+            if (script == null)
+            {
+                resource = SelectDeckResource(record, tier, cycle, runId, day);
+                if (!string.IsNullOrEmpty(resource) &&
+                    !SceneScriptLoader.TryLoadFromResources(resource, out script, out error))
+                {
+                    script = null;
+                    resource = null;
+                }
+            }
+            if (script == null)
+            {
+                resource = ResolveTierVariant("night_scripts/night1", tier, runId, day);
+                if (string.IsNullOrEmpty(resource) ||
+                    !SceneScriptLoader.TryLoadFromResources(resource, out script, out error))
+                {
+                    throw new PuzzleForgeException(500, "script_missing", "no usable mock night script");
+                }
+            }
+
+            record.pending_day = day;
+            record.pending_script_resource = resource;
+            record.pending_script_id = script.script_id;
+            record.used_script_ids = AppendUnique(record.used_script_ids, script.script_id);
+            record.recent_template_ids = AppendBounded(record.recent_template_ids, script.template_id, 3);
+            record.recent_mechanism_signatures = AppendBounded(
+                record.recent_mechanism_signatures, MechanismSignature(script), 3);
+            SaveRecord(record);
+            return script;
+        }
+
+        private string SelectDeckResource(MockRunRecord record, int tier, int cycle, string runId, int day)
+        {
+            var resources = _config.script_resources ?? new string[0];
+            var used = new HashSet<string>();
+            if (record.used_script_ids != null)
+            {
+                for (var i = 0; i < record.used_script_ids.Length; i++)
+                {
+                    if (!string.IsNullOrEmpty(record.used_script_ids[i]))
+                    {
+                        used.Add(record.used_script_ids[i]);
+                    }
+                }
+            }
+            var recentTemplates = record.recent_template_ids ?? new string[0];
+            var recentSignatures = record.recent_mechanism_signatures ?? new string[0];
+            string bestUnused = null;
+            string bestUnusedKey = null;
+            string bestFallback = null;
+            string bestFallbackKey = null;
+
+            for (var i = 0; i < resources.Length; i++)
+            {
+                var resource = resources[i];
+                if (string.IsNullOrEmpty(resource))
+                {
+                    continue;
+                }
+                var candidate = GetDeckCandidate(resource);
+                if (candidate == null)
+                {
+                    continue;
+                }
+                var key = SelectionKey(candidate, tier, cycle, recentTemplates, recentSignatures,
+                    runId, day, resource);
+                if (bestFallbackKey == null || string.CompareOrdinal(key, bestFallbackKey) < 0)
+                {
+                    bestFallbackKey = key;
+                    bestFallback = resource;
+                }
+                if (used.Contains(candidate.script_id))
+                {
+                    continue;
+                }
+                if (bestUnusedKey == null || string.CompareOrdinal(key, bestUnusedKey) < 0)
+                {
+                    bestUnusedKey = key;
+                    bestUnused = resource;
+                }
+            }
+            return bestUnusedKey != null ? bestUnused : bestFallback;
+        }
+
+        private SceneScript GetDeckCandidate(string resource)
+        {
+            if (string.IsNullOrEmpty(resource))
+            {
+                return null;
+            }
+            SceneScript script;
+            if (_deckCache.TryGetValue(resource, out script))
+            {
+                return script;
+            }
+            string error;
+            if (!SceneScriptLoader.TryLoadFromResources(resource, out script, out error))
+            {
+                _deckCache[resource] = null;
+                return null;
+            }
+            _deckCache[resource] = script;
+            return script;
+        }
+
+        private static string SelectionKey(SceneScript script, int tier, int cycle,
+            string[] recentTemplates, string[] recentSignatures, string runId, int day, string resource)
+        {
+            var scriptTier = script.tier <= 0 ? 1 : script.tier;
+            var scriptCycle = script.cycle <= 0 ? 1 : script.cycle;
+            var tierDistance = Mathf.Abs(scriptTier - tier);
+            var cycleDistance = Mathf.Abs(scriptCycle - cycle);
+            var templateRecent = CountValue(recentTemplates, script.template_id);
+            var signatureRecent = CountValue(recentSignatures, MechanismSignature(script));
+            var tie = StableHash((runId ?? "") + ":" + day + ":" + resource);
+            return tierDistance.ToString("D2") + "|" +
+                   templateRecent.ToString("D2") + "|" +
+                   signatureRecent.ToString("D2") + "|" +
+                   cycleDistance.ToString("D2") + "|" +
+                   tie.ToString("D10");
+        }
+
+        private static string MechanismSignature(SceneScript script)
+        {
+            if (script == null || script.mechanisms == null)
+            {
+                return "";
+            }
+            var types = new List<string>();
+            for (var i = 0; i < script.mechanisms.Length; i++)
+            {
+                var mechanism = script.mechanisms[i];
+                if (mechanism != null && !string.IsNullOrEmpty(mechanism.type) &&
+                    !types.Contains(mechanism.type))
+                {
+                    types.Add(mechanism.type);
+                }
+            }
+            types.Sort(StringComparer.Ordinal);
+            return string.Join(",", types.ToArray());
+        }
+
+        private static int CountValue(string[] values, string value)
+        {
+            if (values == null || string.IsNullOrEmpty(value))
+            {
+                return 0;
+            }
+            var count = 0;
+            for (var i = 0; i < values.Length; i++)
+            {
+                if (values[i] == value)
+                {
+                    count++;
+                }
+            }
+            return count;
+        }
+
+        private static string[] AppendUnique(string[] values, string value)
+        {
+            var result = new List<string>();
+            if (values != null)
+            {
+                for (var i = 0; i < values.Length; i++)
+                {
+                    if (!string.IsNullOrEmpty(values[i]) && !result.Contains(values[i]))
+                    {
+                        result.Add(values[i]);
+                    }
+                }
+            }
+            if (!string.IsNullOrEmpty(value) && !result.Contains(value))
+            {
+                result.Add(value);
+            }
+            return result.ToArray();
+        }
+
+        private static string[] AppendBounded(string[] values, string value, int max)
+        {
+            var result = new List<string>();
+            if (values != null)
+            {
+                for (var i = 0; i < values.Length; i++)
+                {
+                    if (!string.IsNullOrEmpty(values[i]))
+                    {
+                        result.Add(values[i]);
+                    }
+                }
+            }
+            if (!string.IsNullOrEmpty(value))
+            {
+                result.Add(value);
+            }
+            while (result.Count > max)
+            {
+                result.RemoveAt(0);
+            }
+            return result.ToArray();
+        }
+
+        /// <summary>
+        /// If the resource has a catalog in Resources/night_catalogs, select its
+        /// entry matching the current tier. The run id + day make the choice stable
+        /// for GetDay/CompleteDay but different for a fresh run.
+        /// </summary>
+        private static string ResolveTierVariant(string resourcePath, int tier, string runId, int day)
+        {
+            if (string.IsNullOrEmpty(resourcePath))
+            {
+                return resourcePath;
+            }
+            var baseName = System.IO.Path.GetFileNameWithoutExtension(resourcePath);
+            if (string.IsNullOrEmpty(baseName))
+            {
+                return resourcePath;
+            }
+            var catalogAsset = Resources.Load<TextAsset>("night_catalogs/" + baseName);
+            if (catalogAsset == null)
+            {
+                return resourcePath;
+            }
+            NightVariantCatalog catalog;
+            try
+            {
+                catalog = JsonUtility.FromJson<NightVariantCatalog>(catalogAsset.text);
+            }
+            catch (Exception)
+            {
+                return resourcePath;
+            }
+            if (catalog == null || catalog.entries == null || catalog.entries.Length == 0)
+            {
+                return resourcePath;
+            }
+            var candidates = new List<NightVariantEntry>();
+            for (var i = 0; i < catalog.entries.Length; i++)
+            {
+                var entry = catalog.entries[i];
+                if (entry == null || string.IsNullOrEmpty(entry.resource))
+                {
+                    continue;
+                }
+                if (tier >= entry.tier_min && tier <= entry.tier_max)
+                {
+                    candidates.Add(entry);
+                }
+            }
+            if (candidates.Count == 0)
+            {
+                return resourcePath;
+            }
+            var seed = resourcePath + ":" + (runId ?? "") + ":" + day + ":" + tier;
+            var choice = StableHash(seed) % candidates.Count;
+            var choiceKey = "puzzleforge.mock.variant." + baseName + "." + (runId ?? "") +
+                            "." + day + "." + tier;
+            if (PlayerPrefs.HasKey(choiceKey))
+            {
+                var saved = PlayerPrefs.GetInt(choiceKey, -1);
+                if (saved >= 0 && saved < candidates.Count)
+                {
+                    return candidates[saved].resource;
+                }
+            }
+            var lastKey = "puzzleforge.mock.last." + baseName + "." + tier;
+            var last = PlayerPrefs.GetInt(lastKey, -1);
+            if (candidates.Count > 1 && last == choice)
+            {
+                // Avoid the same layout for the next night / the next run.
+                choice = (choice + 1) % candidates.Count;
+            }
+            PlayerPrefs.SetInt(choiceKey, choice);
+            PlayerPrefs.SetInt(lastKey, choice);
+            PlayerPrefs.Save();
+            return candidates[choice].resource;
+        }
+
+        private static int StableHash(string text)
+        {
+            unchecked
+            {
+                uint hash = 2166136261;
+                for (var i = 0; i < text.Length; i++)
+                {
+                    hash ^= text[i];
+                    hash *= 16777619;
+                }
+                return (int)(hash & 0x7fffffff);
+            }
         }
 
         private static string RecordKey(string runId)

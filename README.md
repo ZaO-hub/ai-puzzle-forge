@@ -24,6 +24,7 @@
 
 - **动态生成关卡**：8 种题型 × 6 个主题 × 1-100 难度，JSON Schema 强校验，泄题/重复自动拦截
 - **图文机关谜题**：参考锈湖式密室解谜，自带 ASCII/Unicode 场景示意图（`diagram`），优先图案/观察/道具组合类题型
+- **机关谜题库**：`content/puzzle-bank.json` 当前 10 道（目标 100 道），按 6 档难度与玩家等级抽取；同一个房间可抽到不同机关组合
 - **难度自适应**：Elo 双评分，玩家与谜题互相校准，提示使用会降低胜率权重
 - **三级智能提示**：方向 → 方法 → 临门一脚，累计扣分 20/35/45%，随题生成零额外延迟
 - **可解释推荐**：难度拟合 + 题材偏好 + 新鲜度 + 质量 + 时效，每条推荐都有理由
@@ -115,6 +116,9 @@ DEEPSEEK_MODEL=deepseek-flash
 | POST | `/v1/sessions/{id}/hints` | 解锁下一级提示 |
 | GET | `/v1/players/{id}/profile` | 玩家评分 / 段位 / 偏好 |
 | GET | `/v1/players/{id}/recommendations` | 可解释推荐 |
+| GET | `/v1/puzzle-bank` | 机关谜题库列表（可按等级/房间/机关过滤） |
+| GET | `/v1/puzzle-bank/draw` | 按玩家等级抽取不同难度的机关谜题 |
+| GET | `/v1/puzzle-bank/rooms/{room}/distribution` | 抽取某个房间的谜题分布 |
 | POST | `/v1/events` | 批量埋点 |
 | GET | `/v1/analytics/overview` | 看板 |
 | GET | `/v1/analytics/calibration` | 难度漂移榜 |

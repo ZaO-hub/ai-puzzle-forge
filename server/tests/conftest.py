@@ -26,6 +26,7 @@ def settings(tmp_path: Path) -> Settings:
         data_dir=tmp_path,
         rate_limit_per_minute=10000,
         llm_provider="local",
+        generate_daily_scripts=False,
     )
 
 

@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: SandboxConfig
   m_EditorClassIdentifier: 
   baseUrl: http://127.0.0.1:8077
-  sandboxApiKey: 
+  sandboxApiKey: pf_dev_awsNrAvEQ-7s_P2wQvj3_Unbs0-LSYXy
   timeoutSeconds: 60
   defaultTier: 1
   defaultTheme: "\u96FE\u6E2F\u706F\u5854 \xB7 \u95E8\u5385"

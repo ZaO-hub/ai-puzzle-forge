@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Any
 
 from ..config import REPO_ROOT
+from . import mirror
 
 DEFAULT_CONTENT_DIR = REPO_ROOT / "content"
 TEMPLATE_FIELDS = (
@@ -37,7 +38,7 @@ VALID_BACKGROUNDS = {
     "signal_room",
 }
 VALID_KINDS = {"pickup", "use_target", "mechanism", "inspect", "goal"}
-VALID_MECHANISM_TYPES = {"symbol_lock", "switch_sequence", "slider"}
+VALID_MECHANISM_TYPES = {"symbol_lock", "switch_sequence", "slider", "mirror_light"}
 FILL_GROUPS = ("items", "symbols", "numbers", "texts", "switches")
 
 
@@ -185,6 +186,7 @@ def validate_template(template: dict[str, Any]) -> list[str]:
                 errors.append(f"variable_slots[{name}].unique must be bool")
 
     mechanism_ids: set[str] = set()
+    mechanism_types: dict[str, str] = {}
     for index, slot in enumerate(template.get("mechanism_slots") or []):
         if not isinstance(slot, dict):
             errors.append(f"mechanism_slots[{index}] must be an object")
@@ -196,17 +198,124 @@ def validate_template(template: dict[str, Any]) -> list[str]:
         if slot_id in mechanism_ids:
             errors.append(f"duplicate mechanism slot: {slot_id}")
         mechanism_ids.add(slot_id)
+        mechanism_types[str(slot_id)] = str(slot.get("type") or "")
         if slot.get("type") not in VALID_MECHANISM_TYPES:
             errors.append(f"mechanism_slots[{slot_id}].type is unsupported")
+        if "show_clue" in slot and not isinstance(slot.get("show_clue"), bool):
+            errors.append(f"mechanism_slots[{slot_id}].show_clue must be bool")
         answer_ref = slot.get("answer_ref")
-        if not answer_ref or answer_ref not in _fill_paths(template):
-            errors.append(f"mechanism_slots[{slot_id}].answer_ref is missing or unknown: {answer_ref}")
+        fixed_answer = slot.get("fixed_answer")
+        layout_bank = slot.get("layout_bank")
+        if layout_bank is not None:
+            if slot.get("type") != "mirror_light":
+                errors.append(f"mechanism_slots[{slot_id}].layout_bank is only supported for mirror_light")
+            if answer_ref or fixed_answer is not None:
+                errors.append(
+                    f"mechanism_slots[{slot_id}] must not mix layout_bank with answer_ref/fixed_answer"
+                )
+            if not isinstance(layout_bank, dict):
+                errors.append(f"mechanism_slots[{slot_id}].layout_bank must be an object")
+                layout_bank = {}
+            selector_ref = layout_bank.get("selector_ref")
+            if not selector_ref or selector_ref not in _fill_paths(template):
+                errors.append(
+                    f"mechanism_slots[{slot_id}].layout_bank.selector_ref is missing or unknown: {selector_ref}"
+                )
+            tiers = layout_bank.get("tiers")
+            if not isinstance(tiers, dict) or not tiers:
+                errors.append(f"mechanism_slots[{slot_id}].layout_bank.tiers must be a non-empty object")
+                tiers = {}
+            for tier_key, group in tiers.items():
+                try:
+                    tier_number = int(tier_key)
+                except (TypeError, ValueError):
+                    errors.append(f"mechanism_slots[{slot_id}].layout_bank tier key must be an integer")
+                    continue
+                if not isinstance(group, list) or not group:
+                    errors.append(
+                        f"mechanism_slots[{slot_id}].layout_bank tier {tier_key} must be a non-empty list"
+                    )
+                    continue
+                for entry_index, entry in enumerate(group):
+                    if not isinstance(entry, dict):
+                        errors.append(
+                            f"mechanism_slots[{slot_id}].layout_bank[{tier_key}][{entry_index}] must be an object"
+                        )
+                        continue
+                    params = entry.get("params")
+                    answer = entry.get("answer")
+                    if not isinstance(params, dict) or not isinstance(answer, list) or not answer:
+                        errors.append(
+                            f"mechanism_slots[{slot_id}].layout_bank[{tier_key}][{entry_index}] needs params and answer"
+                        )
+                        continue
+                    for message in mirror.validate_params(params, answer):
+                        errors.append(
+                            f"mechanism_slots[{slot_id}].layout_bank[{tier_key}][{entry_index}]: {message}"
+                        )
+                    layout_id = entry.get("layout_id")
+                    if not str(layout_id or "").strip():
+                        errors.append(
+                            f"mechanism_slots[{slot_id}].layout_bank[{tier_key}][{entry_index}] needs layout_id"
+                        )
+            # A tiered mirror mechanism must provide at least one layout for every
+            # tier this template can be generated at.
+            tier_range = template.get("tier_range")
+            if isinstance(tier_range, list) and len(tier_range) == 2:
+                for required_tier in range(int(tier_range[0]), int(tier_range[1]) + 1):
+                    if str(required_tier) not in tiers:
+                        errors.append(
+                            f"mechanism_slots[{slot_id}].layout_bank is missing tier {required_tier}"
+                        )
+        else:
+            if answer_ref and fixed_answer is not None:
+                errors.append(
+                    f"mechanism_slots[{slot_id}] must use either answer_ref or fixed_answer, not both"
+                )
+            if fixed_answer is None:
+                if not answer_ref or answer_ref not in _fill_paths(template):
+                    errors.append(f"mechanism_slots[{slot_id}].answer_ref is missing or unknown: {answer_ref}")
+            elif not isinstance(fixed_answer, list) or not fixed_answer:
+                errors.append(f"mechanism_slots[{slot_id}].fixed_answer must be a non-empty list")
         reward = slot.get("reward") or {}
         for item in reward.get("items") or []:
             if item not in roles:
                 errors.append(f"mechanism_slots[{slot_id}].reward.items references unknown role: {item}")
 
+    clue_ids: set[str] = set()
+    for index, slot in enumerate(template.get("clue_slots") or []):
+        if not isinstance(slot, dict):
+            errors.append(f"clue_slots[{index}] must be an object")
+            continue
+        clue_id = slot.get("slot") or slot.get("id")
+        if not clue_id:
+            errors.append(f"clue_slots[{index}].slot is required")
+            continue
+        clue_id = str(clue_id)
+        if clue_id in clue_ids:
+            errors.append(f"duplicate clue slot: {clue_id}")
+        clue_ids.add(clue_id)
+        mechanism_ref = slot.get("from_mechanism")
+        if mechanism_ref:
+            if mechanism_ref not in mechanism_ids:
+                errors.append(f"clue_slots[{clue_id}].from_mechanism is unknown: {mechanism_ref}")
+            elif mechanism_types.get(str(mechanism_ref)) == "mirror_light":
+                errors.append(f"clue_slots[{clue_id}] cannot derive text from mirror_light")
+            else:
+                part = slot.get("part", 0)
+                if not isinstance(part, int) or part < 0:
+                    errors.append(f"clue_slots[{clue_id}].part must be a non-negative integer")
+                elif mechanism_types.get(str(mechanism_ref)) == "slider" and part != 0:
+                    errors.append(f"clue_slots[{clue_id}] slider only has part 0")
+                elif part > 1:
+                    errors.append(f"clue_slots[{clue_id}].part must be 0 or 1")
+        for key in ("title_ref", "source_ref", "text_ref"):
+            ref = slot.get(key)
+            if ref and ref not in _fill_paths(template):
+                errors.append(f"clue_slots[{clue_id}].{key} is unknown: {ref}")
+
     hotspot_ids: set[str] = set()
+    attached_clue_ids: set[str] = set()
     goals: list[str] = []
     for index, slot in enumerate(template.get("hotspot_slots") or []):
         if not isinstance(slot, dict):
@@ -231,6 +340,14 @@ def validate_template(template: dict[str, Any]) -> list[str]:
             errors.append(f"hotspot_slots[{slot_id}] pickup item is unknown")
         if kind == "mechanism" and slot.get("mechanism") not in mechanism_ids:
             errors.append(f"hotspot_slots[{slot_id}] mechanism is unknown")
+        clue_ref = slot.get("clue")
+        if clue_ref:
+            if clue_ref not in clue_ids:
+                errors.append(f"hotspot_slots[{slot_id}].clue references unknown clue: {clue_ref}")
+            elif kind not in {"pickup", "inspect", "goal"}:
+                errors.append(f"hotspot_slots[{slot_id}].clue is only supported for pickup/inspect/goal")
+            else:
+                attached_clue_ids.add(str(clue_ref))
         for key in ("accepts", "gives", "consume"):
             value = slot.get(key)
             if isinstance(value, list):
@@ -253,6 +370,9 @@ def validate_template(template: dict[str, Any]) -> list[str]:
                 goals.append(str(rule["goal"]))
         if slot.get("goal"):
             goals.append(str(slot["goal"]))
+
+    for clue_id in sorted(clue_ids - attached_clue_ids):
+        errors.append(f"clue slot {clue_id} is never attached to a hotspot")
 
     if not goals:
         errors.append("template must define at least one goal (hotspot/rules goal)")

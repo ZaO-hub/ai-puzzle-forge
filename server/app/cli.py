@@ -6,6 +6,7 @@
     python -m app.cli seed-night-scripts --dir ../unity/Assets/Resources/night_scripts
     python -m app.cli generate-night-scripts --template lighthouse_hall_v1 --tier 1 --cycle 1 --count 5
     python -m app.cli generate-fragments
+    python -m app.cli puzzle-bank --level 3 --room lighthouse_hall --count 2
     python -m app.cli keys
     python -m app.cli info
 """
@@ -120,6 +121,39 @@ def cmd_generate_fragments(args: argparse.Namespace) -> int:
     return 1 if report.get("errors") else 0
 
 
+def cmd_puzzle_bank(args: argparse.Namespace) -> int:
+    from .puzzle_bank import PuzzleBank
+
+    path = Path(args.file) if args.file else REPO_ROOT / "content" / "puzzle-bank.json"
+    bank = PuzzleBank(path)
+    errors = bank.validate()
+    if args.level is None:
+        print(
+            json.dumps(
+                {"summary": bank.summary(), "errors": errors},
+                ensure_ascii=False,
+                indent=2,
+            )
+        )
+        return 1 if errors else 0
+    if errors:
+        print("puzzle bank has validation errors; fix them before drawing", file=sys.stderr)
+        return 1
+    excluded = [item.strip() for item in (args.exclude or "").split(",") if item.strip()]
+    result = bank.draw(
+        player_level=max(1, min(6, int(args.level))),
+        room=args.room,
+        mechanism_type=args.mechanism_type,
+        count=max(1, int(args.count)),
+        exclude_ids=excluded,
+        seed=args.seed,
+        diversify=not args.no_diversify,
+        fallback=not args.no_fallback,
+    )
+    print(json.dumps(result, ensure_ascii=False, indent=2))
+    return 0
+
+
 def cmd_keys(_: argparse.Namespace) -> int:
     container = _container()
     rows = container.auth.list_keys()
@@ -205,6 +239,21 @@ def build_parser() -> argparse.ArgumentParser:
     fragments.add_argument("--offline", action="store_true")
     fragments.add_argument("--variant", type=int, default=0)
     fragments.set_defaults(func=cmd_generate_fragments)
+
+    puzzle_bank = sub.add_parser(
+        "puzzle-bank",
+        help="validate/summarize the puzzle bank, or draw a player-level distribution",
+    )
+    puzzle_bank.add_argument("--file", default=None, help="bank JSON; defaults to content/puzzle-bank.json")
+    puzzle_bank.add_argument("--level", type=int, default=None, help="player level / tier 1..6; omit to summarize")
+    puzzle_bank.add_argument("--room", default=None)
+    puzzle_bank.add_argument("--mechanism-type", default=None)
+    puzzle_bank.add_argument("--count", type=int, default=1)
+    puzzle_bank.add_argument("--seed", default=None)
+    puzzle_bank.add_argument("--exclude", default=None, help="comma-separated recently used puzzle ids")
+    puzzle_bank.add_argument("--no-fallback", action="store_true", help="only exact difficulty matches")
+    puzzle_bank.add_argument("--no-diversify", action="store_true", help="allow repeated mechanism types")
+    puzzle_bank.set_defaults(func=cmd_puzzle_bank)
 
     keys = sub.add_parser("keys", help="list API keys")
     keys.set_defaults(func=cmd_keys)

@@ -8,26 +8,53 @@
     "name": "塔顶信号室",
     "background": "signal_room"
   },
-  "tier_range": [4, 6],
-  "cycle_range": [3, 4],
+  "tier_range": [
+    4,
+    6
+  ],
+  "cycle_range": [
+    3,
+    4
+  ],
   "estimated_seconds": 420,
-  "facts_refs": ["F02", "F08", "F09"],
+  "facts_refs": [
+    "F02",
+    "F08",
+    "F09"
+  ],
   "item_roles": [
     {
       "role": "lens",
-      "label_choices": ["信号灯透镜", "铜框透镜"],
-      "glyph_choices": ["镜", "镜"],
+      "label_choices": [
+        "信号灯透镜",
+        "铜框透镜"
+      ],
+      "glyph_choices": [
+        "镜",
+        "镜"
+      ],
       "description": "一块磨得发亮的透镜，信号灯正缺它。"
     },
     {
       "role": "spark",
-      "label_choices": ["信号火花石", "引火晶"],
-      "glyph_choices": ["火", "火"],
+      "label_choices": [
+        "信号火花石",
+        "引火晶"
+      ],
+      "glyph_choices": [
+        "火",
+        "火"
+      ],
       "description": "一小块能点亮塔顶信号灯的火种。"
     }
   ],
   "variable_slots": {
-    "symbols.set": ["○", "△", "□", "◇"],
+    "symbols.set": [
+      "○",
+      "△",
+      "□",
+      "◇"
+    ],
     "symbols.order": {
       "type": "sequence",
       "length": 3,
@@ -38,9 +65,17 @@
       "type": "sequence",
       "length": 3,
       "unique": true,
-      "domain": ["a", "b", "c"]
+      "domain": [
+        "a",
+        "b",
+        "c"
+      ]
     },
-    "numbers.frequency": {"type": "integer", "min": 0, "max": 9},
+    "numbers.frequency": {
+      "type": "integer",
+      "min": 0,
+      "max": 9
+    },
     "texts.pick_lens": {
       "type": "text",
       "max_len": 60,
@@ -134,12 +169,22 @@
     "texts.hint_2": {
       "type": "text",
       "max_len": 80,
-      "default": "装好透镜后，把频率盘调到日志上记着的数字。"
+      "default": "频率盘下刻着从端点起算的格数；照着它调。"
     },
     "texts.hint_3": {
       "type": "text",
       "max_len": 80,
-      "default": "线路开关按红、蓝、绿的顺序合上，符号盘要用到三种符号。"
+      "default": "线路开关和符号盘都需要对照图例；把值班守则和日志残页上的两段线索记进手记，再一起看。"
+    },
+    "texts.duty_rules": {
+      "type": "text",
+      "max_len": 80,
+      "default": "值班守则贴在门后，最后一条画着符号盘的图例。"
+    },
+    "texts.torn_log": {
+      "type": "text",
+      "max_len": 80,
+      "default": "航海日志被撕掉一半，剩下的墨迹像一串刻痕。"
     }
   },
   "hotspot_slots": [
@@ -148,30 +193,100 @@
       "kind": "pickup",
       "item": "lens",
       "flag": "lens_taken",
-      "forbids": ["lens_taken"],
-      "rect": [0.06, 0.64, 0.10, 0.12],
-      "visual": {"shape": "circle", "color": "#8FD3E8"},
+      "forbids": [
+        "lens_taken"
+      ],
+      "rect": [
+        0.06,
+        0.64,
+        0.1,
+        0.12
+      ],
+      "visual": {
+        "shape": "circle",
+        "color": "#8FD3E8"
+      },
       "message_ref": "texts.pick_lens"
     },
     {
       "slot": "logbook",
       "kind": "inspect",
       "label": "日志本",
-      "rect": [0.08, 0.20, 0.18, 0.22],
-      "visual": {"shape": "rect", "color": "#D9CFB4"},
+      "rect": [
+        0.08,
+        0.2,
+        0.18,
+        0.22
+      ],
+      "visual": {
+        "shape": "rect",
+        "color": "#D9CFB4"
+      },
       "message_ref": "texts.logbook"
+    },
+    {
+      "slot": "duty_rules",
+      "kind": "inspect",
+      "label": "值班守则",
+      "rect": [
+        0.06,
+        0.8,
+        0.16,
+        0.14
+      ],
+      "visual": {
+        "shape": "rect",
+        "color": "#D9CFB4"
+      },
+      "message_ref": "texts.duty_rules",
+      "clue": "clue_code_legend",
+      "requires": [],
+      "forbids": []
+    },
+    {
+      "slot": "torn_log",
+      "kind": "inspect",
+      "label": "航海日志残页",
+      "rect": [
+        0.3,
+        0.8,
+        0.16,
+        0.14
+      ],
+      "visual": {
+        "shape": "rect",
+        "color": "#B7B48E"
+      },
+      "message_ref": "texts.torn_log",
+      "clue": "clue_code_order",
+      "requires": [],
+      "forbids": []
     },
     {
       "slot": "signal_lamp",
       "kind": "use_target",
       "label": "信号灯",
-      "accepts": ["lens"],
-      "consume": ["lens"],
+      "accepts": [
+        "lens"
+      ],
+      "consume": [
+        "lens"
+      ],
       "flag": "lens_fitted",
       "requires": [],
-      "forbids": ["lens_fitted"],
-      "rect": [0.42, 0.16, 0.20, 0.26],
-      "visual": {"shape": "circle", "color": "#5A5244"},
+      "forbids": [
+        "lens_fitted"
+      ],
+      "rect": [
+        0.42,
+        0.16,
+        0.2,
+        0.26
+      ],
+      "visual": {
+        "shape": "circle",
+        "color": "#5A5244"
+      },
       "message_ref": "texts.lamp_locked",
       "reject_message_ref": "texts.lamp_locked",
       "success_message_ref": "texts.lamp_ok"
@@ -181,51 +296,113 @@
       "kind": "mechanism",
       "mechanism": "frequency",
       "label": "频率盘",
-      "requires": ["lens_fitted"],
-      "forbids": ["frequency_set"],
-      "rect": [0.70, 0.18, 0.22, 0.22],
-      "visual": {"shape": "circle", "color": "#7C8B92"}
+      "requires": [
+        "lens_fitted"
+      ],
+      "forbids": [
+        "frequency_set"
+      ],
+      "rect": [
+        0.7,
+        0.18,
+        0.22,
+        0.22
+      ],
+      "visual": {
+        "shape": "circle",
+        "color": "#7C8B92"
+      }
     },
     {
       "slot": "power_route",
       "kind": "mechanism",
       "mechanism": "route",
       "label": "线路开关",
-      "requires": ["frequency_set"],
-      "forbids": ["route_ok"],
-      "rect": [0.66, 0.46, 0.26, 0.20],
-      "visual": {"shape": "rect", "color": "#2E3842"}
+      "requires": [
+        "frequency_set"
+      ],
+      "forbids": [
+        "route_ok"
+      ],
+      "rect": [
+        0.66,
+        0.46,
+        0.26,
+        0.2
+      ],
+      "visual": {
+        "shape": "rect",
+        "color": "#2E3842"
+      }
     },
     {
       "slot": "code_lock",
       "kind": "mechanism",
       "mechanism": "code",
       "label": "符号盘",
-      "requires": ["route_ok"],
-      "forbids": ["code_ok"],
-      "rect": [0.68, 0.70, 0.22, 0.18],
-      "visual": {"shape": "rect", "color": "#4A3426"}
+      "requires": [
+        "route_ok"
+      ],
+      "forbids": [
+        "code_ok"
+      ],
+      "rect": [
+        0.68,
+        0.7,
+        0.22,
+        0.18
+      ],
+      "visual": {
+        "shape": "rect",
+        "color": "#4A3426"
+      }
     },
     {
       "slot": "window",
       "kind": "inspect",
       "label": "舷窗",
-      "requires": ["route_ok"],
-      "rect": [0.12, 0.48, 0.26, 0.28],
-      "visual": {"shape": "rect", "color": "#3C5A6B"},
+      "requires": [
+        "route_ok"
+      ],
+      "rect": [
+        0.12,
+        0.48,
+        0.26,
+        0.28
+      ],
+      "visual": {
+        "shape": "rect",
+        "color": "#3C5A6B"
+      },
       "message_ref": "texts.window"
     },
     {
       "slot": "beacon",
       "kind": "use_target",
       "label": "塔顶信号灯",
-      "accepts": ["spark"],
-      "consume": ["spark"],
+      "accepts": [
+        "spark"
+      ],
+      "consume": [
+        "spark"
+      ],
       "goal": "beacon_lit",
-      "requires": ["code_ok"],
-      "forbids": ["beacon_lit"],
-      "rect": [0.36, 0.56, 0.20, 0.28],
-      "visual": {"shape": "rect", "color": "#5A5244"},
+      "requires": [
+        "code_ok"
+      ],
+      "forbids": [
+        "beacon_lit"
+      ],
+      "rect": [
+        0.36,
+        0.56,
+        0.2,
+        0.28
+      ],
+      "visual": {
+        "shape": "rect",
+        "color": "#5A5244"
+      },
       "message_ref": "texts.beacon_wait",
       "reject_message_ref": "texts.beacon_wait",
       "success_message_ref": "texts.beacon_ok"
@@ -236,10 +413,18 @@
       "slot": "frequency",
       "type": "slider",
       "label": "频率刻度",
-      "params": {"min": 0, "max": 9, "step": 1, "label": "频率", "unit": ""},
+      "params": {
+        "min": 0,
+        "max": 9,
+        "step": 1,
+        "label": "频率",
+        "unit": ""
+      },
       "answer_ref": "numbers.frequency",
       "reward": {
-        "flags": ["frequency_set"],
+        "flags": [
+          "frequency_set"
+        ],
         "items": [],
         "message_ref": "texts.freq_ok"
       },
@@ -251,15 +436,26 @@
       "label": "线路开关",
       "params": {
         "switches": [
-          {"id": "a", "label": "红"},
-          {"id": "b", "label": "蓝"},
-          {"id": "c", "label": "绿"}
+          {
+            "id": "a",
+            "label": "红"
+          },
+          {
+            "id": "b",
+            "label": "蓝"
+          },
+          {
+            "id": "c",
+            "label": "绿"
+          }
         ],
         "length": 3
       },
       "answer_ref": "switches.order",
       "reward": {
-        "flags": ["route_ok"],
+        "flags": [
+          "route_ok"
+        ],
         "items": [],
         "message_ref": "texts.route_ok"
       },
@@ -269,19 +465,33 @@
       "slot": "code",
       "type": "symbol_lock",
       "label": "塔顶符号盘",
-      "params": {"slots": 3, "symbols_ref": "symbols.set"},
+      "params": {
+        "slots": 3,
+        "symbols_ref": "symbols.set"
+      },
       "answer_ref": "symbols.order",
       "reward": {
-        "flags": ["code_ok"],
-        "items": ["spark"],
+        "flags": [
+          "code_ok"
+        ],
+        "items": [
+          "spark"
+        ],
         "message_ref": "texts.code_ok"
       },
-      "reject_message_ref": "texts.code_bad"
+      "reject_message_ref": "texts.code_bad",
+      "show_clue": false
     }
   ],
   "item_graph": {
-    "lens": {"source": "lens_pickup", "target": "signal_lamp"},
-    "spark": {"source": "code", "target": "beacon"}
+    "lens": {
+      "source": "lens_pickup",
+      "target": "signal_lamp"
+    },
+    "spark": {
+      "source": "code",
+      "target": "beacon"
+    }
   },
   "solution_skeleton": [
     "lens_pickup",
@@ -295,12 +505,47 @@
     "intro": "texts.intro",
     "outro": "texts.outro",
     "memory": "texts.memory",
-    "hints": ["texts.hint_1", "texts.hint_2", "texts.hint_3"]
+    "hints": [
+      "texts.hint_1",
+      "texts.hint_2",
+      "texts.hint_3"
+    ]
   },
-  "distractor_pool": ["裂开的旧灯罩", "空信号旗", "褪色的海图", "缺齿的铜齿轮", "断掉的拉绳"],
+  "distractor_pool": [
+    "裂开的旧灯罩",
+    "空信号旗",
+    "褪色的海图",
+    "缺齿的铜齿轮",
+    "断掉的拉绳"
+  ],
   "tier_params": {
-    "4": {"distractors": 3, "estimated_seconds": 380},
-    "5": {"distractors": 5, "estimated_seconds": 420},
-    "6": {"distractors": 6, "estimated_seconds": 460}
-  }
+    "4": {
+      "distractors": 3,
+      "estimated_seconds": 380
+    },
+    "5": {
+      "distractors": 5,
+      "estimated_seconds": 420
+    },
+    "6": {
+      "distractors": 6,
+      "estimated_seconds": 460
+    }
+  },
+  "clue_slots": [
+    {
+      "slot": "clue_code_legend",
+      "from_mechanism": "code",
+      "part": 0,
+      "title": "符号盘图例",
+      "source": "值班守则"
+    },
+    {
+      "slot": "clue_code_order",
+      "from_mechanism": "code",
+      "part": 1,
+      "title": "刻痕顺序",
+      "source": "航海日志残页"
+    }
+  ]
 }

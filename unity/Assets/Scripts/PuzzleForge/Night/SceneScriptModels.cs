@@ -28,6 +28,7 @@ namespace PuzzleForge.Night
         public Room[] rooms = new Room[0];
         public ItemModel[] items = new ItemModel[0];
         public Mechanism[] mechanisms = new Mechanism[0];
+        public SceneClue[] clues = new SceneClue[0];
         public string[] goals = new string[0];
         public Narrative narrative = new Narrative();
         public MetaModel meta = new MetaModel();
@@ -105,6 +106,7 @@ namespace PuzzleForge.Night
         public string item;
         public string flag;
         public string text;
+        public string clue;
     }
 
     [Serializable]
@@ -117,15 +119,33 @@ namespace PuzzleForge.Night
     }
 
     [Serializable]
+    public class SceneClue
+    {
+        public string id;
+        public string title;
+        public string text;
+        public string source;
+        public string mechanism_id;
+    }
+
+    [Serializable]
     public class Mechanism
     {
         public string id;
         public string type;
 
+        // Optional id of the selected layout_bank entry (for diagnostics).
+        public string layout_id;
+
         // JSON key is "params".
         public MechanismParams @params;
 
         public string[] answer = new string[0];
+
+        // Optional short clue lines displayed next to the panel. They are
+        // generated from the answer as a transformation, not as a raw copy.
+        public string[] clue = new string[0];
+
         public Reward reward = new Reward();
         public string reject_message;
     }
@@ -149,12 +169,43 @@ namespace PuzzleForge.Night
         public float step;
         public string label;
         public string unit;
+
+        // mirror_light
+        public int cols;
+        public int rows;
+        public MirrorStart start;
+        public MirrorPoint target;
+        public MirrorCell[] mirrors = new MirrorCell[0];
     }
 
     [Serializable]
     public class SwitchModel
     {
         public string id;
+        public string label;
+    }
+
+    [Serializable]
+    public class MirrorStart
+    {
+        public int row;
+        public int col;
+        public string dir;
+    }
+
+    [Serializable]
+    public class MirrorPoint
+    {
+        public int row;
+        public int col;
+    }
+
+    [Serializable]
+    public class MirrorCell
+    {
+        public string id;
+        public int row;
+        public int col;
         public string label;
     }
 

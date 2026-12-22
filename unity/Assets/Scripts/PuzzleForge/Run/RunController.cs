@@ -79,6 +79,7 @@ namespace PuzzleForge.Run
             get { return _dayComplete != null && _dayComplete.gameObject.activeSelf; }
         }
         public bool IsCompletionInFlight { get { return _completionRequestInFlight; } }
+        public bool CheatMode { get; set; }
 
         // ------------------------------------------------------------- lifecycle
 
@@ -157,6 +158,8 @@ namespace PuzzleForge.Run
             _hud.OnExitClicked = OnExitClicked;
             _hud.OnAbandonConfirmed = OnAbandonConfirmed;
             _hud.OnAbandonCancelled = OnAbandonCancelled;
+            _hud.OnCheatSkipClicked = OnCheatSkipClicked;
+            _hud.SetCheatVisible(CheatMode);
 
             _menu = CreateView<RunMenuView>("RunMenu");
             _menu.Build();
@@ -999,6 +1002,46 @@ namespace PuzzleForge.Run
             _hud.SetHint("正在放弃本夜…");
             var metrics = _telemetry.BuildAbandonedMetrics();
             var task = RequestCompletionAsync(metrics, null, false);
+        }
+
+        private void OnCheatSkipClicked()
+        {
+            if (!CheatMode || _screen != RunScreen.Day || IsDayCompleteModalOpen ||
+                _completionRequestInFlight || _hud.IsConfirmOpen || _currentPayload == null ||
+                _currentRun == null)
+            {
+                return;
+            }
+            var task = CheatSkipAsync();
+        }
+
+        private async Task CheatSkipAsync()
+        {
+            var script = _currentPayload == null ? null : _currentPayload.script;
+            var mechanisms = script == null || script.mechanisms == null ? 0 : script.mechanisms.Length;
+            var puzzleTotal = Mathf.Max(1, mechanisms);
+            var metrics = new DayMetrics
+            {
+                duration_seconds = script != null && script.estimated_seconds > 0
+                    ? script.estimated_seconds
+                    : 1f,
+                puzzle_total = puzzleTotal,
+                puzzle_solved = puzzleTotal,
+                hint_levels_used = 0,
+                wrong_attempts = 0,
+                item_interactions = 0,
+                investigations_total = 0,
+                investigations_done = 0,
+                abandoned = false
+            };
+            _hud.SetHint("作弊模式：跳过本夜…");
+            var ok = await CompleteCurrentDayAsync(metrics, null);
+            if (!ok || _lastResponse == null || _lastResponse.ending != null)
+            {
+                return;
+            }
+            // Jump straight past the day/cycle summary into the next night.
+            await AdvanceToNextDayAsync();
         }
 
         private void OnExitClicked()

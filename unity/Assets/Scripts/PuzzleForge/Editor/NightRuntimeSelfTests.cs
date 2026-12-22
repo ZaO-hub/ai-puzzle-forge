@@ -94,6 +94,7 @@ namespace PuzzleForge.Editor
             RunSection("snapshot / restore", TestSnapshotRestore);
             RunSection("use_target rule branches", TestUseTargetBranches);
             RunSection("multi-room example / switch / slider", TestExampleScript);
+            RunSection("mirror light solver", TestMirrorLight);
             RunSection("validator finds broken scripts", TestBadScript);
 
             if (_failures > 0)
@@ -142,6 +143,17 @@ namespace PuzzleForge.Editor
             var nightReport = SceneScriptValidator.Validate(night, true);
             Check(nightReport.ErrorCount == 0, "night1 validator errors: " + nightReport.ErrorCount);
             Check(nightReport.WarningCount == 0, "night1 validator warnings: " + nightReport.WarningCount + "\n" + nightReport);
+
+            for (var variant = 2; variant <= 4; variant++)
+            {
+                var variantScript = LoadResourceScript("night1_v" + variant);
+                var variantReport = SceneScriptValidator.Validate(variantScript, true);
+                Check(variantReport.ErrorCount == 0,
+                    "night1_v" + variant + " validator errors: " + variantReport.ErrorCount);
+                Check(variantReport.WarningCount == 0,
+                    "night1_v" + variant + " validator warnings: " + variantReport.WarningCount +
+                    "\n" + variantReport);
+            }
 
             var example = LoadResourceScript("example_multirooms");
             var exampleReport = SceneScriptValidator.Validate(example, true);
@@ -206,7 +218,7 @@ namespace PuzzleForge.Editor
             // map needs screwdriver (still selected)
             result = runtime.Interact("tide_map");
             Check(runtime.HasFlag("map_removed"), "tide map removed");
-            Check(runtime.HasItem("lamp_wick") && runtime.HasItem("symbol_note"), "map gives lamp wick and note");
+            Check(runtime.HasItem("lamp_wick"), "map gives lamp wick");
             Check(runtime.IsHotspotVisible("recess"), "recess appears after map removed");
             Check(!runtime.IsHotspotVisible("tide_map"), "tide map hides after removal");
             Check(!runtime.HasItem("screwdriver"), "screwdriver consumed by map");
@@ -214,13 +226,13 @@ namespace PuzzleForge.Editor
             // mechanism: wrong then right
             result = runtime.Interact("drawer");
             Check(result.MechanismOpened && result.Mechanism != null && result.Mechanism.id == "drawer_lock",
-                "drawer opens mechanism panel");
-            var wrong = runtime.SubmitMechanism("drawer_lock", new[] { "○", "○", "○" });
-            Check(!wrong.Correct, "wrong lock answer is rejected");
-            Check(!runtime.IsMechanismSolved("drawer_lock"), "lock is not solved after wrong answer");
-            Check(runtime.LastMessage == "锁没有动，符号顺序不对。", "lock reject message");
-            var right = runtime.SubmitMechanism("drawer_lock", new[] { "△", "○", "□" });
-            Check(right.Correct, "right lock answer is accepted");
+                "mirror box opens mechanism panel");
+            var wrong = runtime.SubmitMechanism("drawer_lock", new[] { "/", "/", "/" });
+            Check(!wrong.Correct, "wrong mirror answer is rejected");
+            Check(!runtime.IsMechanismSolved("drawer_lock"), "mirror is not solved after wrong answer");
+            Check(runtime.LastMessage == "镜片转动了，但光还没有照进匣子。", "mirror reject message");
+            var right = runtime.SubmitMechanism("drawer_lock", new[] { "\\", "\\", "/" });
+            Check(right.Correct, "right mirror answer is accepted");
             Check(runtime.HasItem("kerosene"), "lock reward gives kerosene");
             Check(runtime.IsHotspotVisible("drawer_empty") && !runtime.IsHotspotVisible("drawer"),
                 "drawer swaps to the empty inspect hotspot");
@@ -359,6 +371,20 @@ namespace PuzzleForge.Editor
             var runtime = new SceneRuntime();
             runtime.Load(script);
             Check(script.rooms.Length == 2, "example loads two rooms");
+            Check(script.clues.Length == 2, "example has two clue cards");
+            Check(runtime.Snapshot().clues.Length == 0, "example starts with an empty notebook");
+
+            runtime.Interact("tide_note");
+            Check(runtime.HasClue("clue_switch_order"), "tide_note collects the switch-order clue");
+            runtime.Interact("valve_note");
+            Check(runtime.HasClue("clue_valve_setting"), "valve_note collects the valve clue");
+            var clue = runtime.GetClueModel("clue_valve_setting");
+            Check(clue != null && clue.text.Contains("第四格"), "clue card keeps its own text");
+            Check(clue != null && clue.mechanism_id == "valve_dial", "clue card names its target mechanism");
+            var clueSnapshot = runtime.Snapshot();
+            runtime.Restore(clueSnapshot);
+            Check(runtime.HasClue("clue_switch_order") && runtime.HasClue("clue_valve_setting"),
+                "clue cards survive a SceneState snapshot/restore");
 
             runtime.Interact("crank");
             Check(runtime.HasItem("crank"), "crank picked");
@@ -388,6 +414,38 @@ namespace PuzzleForge.Editor
             Check(runtime.IsHotspotVisible("signal_lamp"), "goal hotspot visible when requirements met");
             var goal = runtime.Interact("signal_lamp");
             Check(goal.CompletedNow && runtime.Completed, "goal hotspot completes the example");
+        }
+
+        private static void TestMirrorLight()
+        {
+            var script = LoadResourceScript("night1");
+            var mechanism = script.mechanisms[0];
+            Check(mechanism.type == "mirror_light", "night1 uses mirror_light");
+            Check(mechanism.@params != null && mechanism.@params.mirrors != null &&
+                  mechanism.@params.mirrors.Length == 3, "night1 has three mirrors");
+            Check(MirrorLightSolver.IsSolved(mechanism.@params, mechanism.answer),
+                "stored mirror answer reaches the target");
+            Check(!MirrorLightSolver.IsSolved(mechanism.@params, new[] { "/", "/", "/" }),
+                "initial all-slash state is not already solved");
+            Check(MirrorLightSolver.SolutionCount(mechanism.@params, 2) == 1,
+                "night1 mirror layout has one solution");
+            var visualPath = new List<MirrorBeamStep>();
+            Check(MirrorLightSolver.Trace(mechanism.@params, mechanism.answer, visualPath) &&
+                  visualPath.Count > 0 &&
+                  visualPath[visualPath.Count - 1].row == mechanism.@params.target.row &&
+                  visualPath[visualPath.Count - 1].col == mechanism.@params.target.col,
+                "trace includes the receiver cell for the visual beam");
+            for (var variant = 2; variant <= 4; variant++)
+            {
+                var variantScript = LoadResourceScript("night1_v" + variant);
+                var variantMechanism = variantScript.mechanisms[0];
+                Check(variantMechanism.type == "mirror_light",
+                    "night1_v" + variant + " uses mirror_light");
+                Check(MirrorLightSolver.IsSolved(variantMechanism.@params, variantMechanism.answer),
+                    "night1_v" + variant + " answer reaches the target");
+                Check(MirrorLightSolver.SolutionCount(variantMechanism.@params, 2) == 1,
+                    "night1_v" + variant + " layout has one solution");
+            }
         }
 
         private static void TestBadScript()
@@ -436,6 +494,10 @@ namespace PuzzleForge.Editor
         private static SceneScript LoadResourceScript(string resourceName)
         {
             var path = Path.Combine(Application.dataPath, "Resources", "night_scripts", resourceName + ".json");
+            if (!File.Exists(path))
+            {
+                path = Path.Combine(Application.dataPath, "Resources", "night_variants", resourceName + ".json");
+            }
             return SceneScriptLoader.LoadFromFile(path);
         }
 
@@ -447,7 +509,7 @@ namespace PuzzleForge.Editor
             runtime.SelectItem("screwdriver");
             runtime.Interact("tide_map");
             runtime.Interact("drawer");
-            runtime.SubmitMechanism("drawer_lock", new[] { "△", "○", "□" });
+            runtime.SubmitMechanism("drawer_lock", new[] { "\\", "\\", "/" });
             runtime.SelectItem("lamp_wick");
             runtime.Interact("lamp");
             runtime.SelectItem("kerosene");

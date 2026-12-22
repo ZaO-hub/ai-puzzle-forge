@@ -2,6 +2,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Reflection;
 using UnityEditor;
 using UnityEngine;
 using PuzzleForge.Night;
@@ -29,6 +30,7 @@ namespace PuzzleForge.Editor
             {
                 TestScoreFormula();
                 TestMockFullLoop();
+                TestMockTierVariants();
                 TestMockEndings();
                 TestMockAbandonLives();
                 TestTelemetryMapping();
@@ -132,11 +134,16 @@ namespace PuzzleForge.Editor
             try
             {
                 var day = run.day;
+                var seenScripts = new HashSet<string>();
+                var seenTemplates = new HashSet<string>();
                 for (var guard = 0; guard < 16; guard++)
                 {
                     var payload = api.GetDay(run.run_id, day).GetAwaiter().GetResult();
                     Check(payload.day == day && payload.script != null, "day payload " + day + " loaded");
                     Check(payload.script.day == day, "mock payload script.day matches day " + day);
+                    Check(seenScripts.Add(payload.script.script_id),
+                        "mock day " + day + " does not repeat a previous script");
+                    seenTemplates.Add(payload.script.template_id);
                     var metrics = GoodMetrics(payload);
                     var response = api.CompleteDay(run.run_id, day, metrics, "ok").GetAwaiter().GetResult();
                     Check(response.day_result != null && response.day_result.day == day, "day_result for " + day);
@@ -181,6 +188,8 @@ namespace PuzzleForge.Editor
                     day = response.next.day;
                 }
 
+                Check(seenTemplates.Count >= 3,
+                    "mock 16-day run uses at least three templates, got " + seenTemplates.Count);
                 var state = api.GetRun(run.run_id).GetAwaiter().GetResult();
                 Check(state.status == "active" && state.day == 17,
                     "pass_all reaches day 17 without ending, got day " + state.day + " status " + state.status);
@@ -190,6 +199,66 @@ namespace PuzzleForge.Editor
             {
                 MockRunApi.DeleteRecord(run.run_id);
             }
+        }
+
+        private static void TestMockTierVariants()
+        {
+            var api = new MockRunApi();
+            var load = typeof(MockRunApi).GetMethod("LoadDayScript",
+                BindingFlags.Instance | BindingFlags.NonPublic);
+            Check(load != null, "mock LoadDayScript exists");
+            if (load == null)
+            {
+                return;
+            }
+            var tiers = new SceneScript[7];
+            for (var tier = 1; tier <= 6; tier++)
+            {
+                var record = new MockRunRecord
+                {
+                    state = new RunState { run_id = "seed-tier-" + tier }
+                };
+                tiers[tier] = (SceneScript)load.Invoke(api, new object[]
+                {
+                    record, 1, tier, 1, "seed-tier-" + tier
+                });
+            }
+            var tier1 = tiers[1];
+            var tier2 = tiers[2];
+            var tier3 = tiers[3];
+            var tier4 = tiers[4];
+            var tier5 = tiers[5];
+            var tier6 = tiers[6];
+            for (var tier = 1; tier <= 6; tier++)
+            {
+                MockRunApi.DeleteRecord("seed-tier-" + tier);
+            }
+            Check(tier1 != null && tier1.mechanisms[0].type == "mirror_light",
+                "mock tier 1 uses mirror_light");
+            Check(tier2 != null && tier2.mechanisms[0].@params.mirrors.Length == 4,
+                "mock tier 2 selects a 4-mirror layout");
+            Check(tier3 != null && tier3.mechanisms[0].@params.mirrors.Length == 5,
+                "mock tier 3 selects a 5-mirror layout");
+            Check(tier4 != null && tier4.mechanisms[0].@params.mirrors.Length == 6,
+                "mock tier 4 selects a 6-mirror layout");
+            Check(tier5 != null && tier5.mechanisms[0].@params.mirrors.Length == 7,
+                "mock tier 5 selects a 7-mirror layout");
+            Check(tier6 != null && tier6.mechanisms[0].@params.mirrors.Length == 8,
+                "mock tier 6 selects an 8-mirror layout");
+            Check(tier1.script_id.StartsWith("ns_night1_") &&
+                  tier2.script_id.StartsWith("ns_night1_") &&
+                  tier3.script_id.StartsWith("ns_night1_") &&
+                  tier4.script_id.StartsWith("ns_night1_") &&
+                  tier5.script_id.StartsWith("ns_night1_") &&
+                  tier6.script_id.StartsWith("ns_night1_"),
+                "mock variants all belong to night1");
+
+            var runA = api.CreateRun("player-variant-a").GetAwaiter().GetResult();
+            var dayA = api.GetDay(runA.run_id, 1).GetAwaiter().GetResult();
+            var runB = api.CreateRun("player-variant-b").GetAwaiter().GetResult();
+            var dayB = api.GetDay(runB.run_id, 1).GetAwaiter().GetResult();
+            Check(dayA.script.script_id != dayB.script.script_id,
+                "a fresh mock run selects a different night1 variant");
         }
 
         private static void TestMockEndings()
@@ -314,8 +383,8 @@ namespace PuzzleForge.Editor
             runtime.Interact("tide_map");
             runtime.Interact("recess");
             runtime.Interact("drawer");
-            runtime.SubmitMechanism("drawer_lock", new[] { "○", "○", "○" });
-            runtime.SubmitMechanism("drawer_lock", new[] { "△", "○", "□" });
+            runtime.SubmitMechanism("drawer_lock", new[] { "/", "/", "/" });
+            runtime.SubmitMechanism("drawer_lock", new[] { "\\", "\\", "/" });
             runtime.Interact("drawer_empty");
             runtime.SelectItem("lamp_wick");
             runtime.Interact("lamp");
@@ -358,7 +427,7 @@ namespace PuzzleForge.Editor
             Check(clickPayload.Contains("\"room_id\":\"hall\""), "hotspot_clicked payload has room_id");
             Check(clickPayload.Contains("\"kind\":\"pickup\""), "hotspot_clicked payload has kind");
             var attemptPayload = FirstPayload(telemetry, "mechanism_attempt");
-            Check(attemptPayload.Contains("\"type\":\"symbol_lock\""),
+            Check(attemptPayload.Contains("\"type\":\"mirror_light\""),
                 "mechanism_attempt payload has mechanism type");
             Check(attemptPayload.Contains("\"attempt_no\":1"), "mechanism_attempt payload has attempt_no");
             var hintPayload = FirstPayload(telemetry, "hint_opened");

@@ -1,5 +1,7 @@
 # M2 · Mock 15 天周目验证报告
 
+> **后续更新：** Mock 已不再按两个脚本交替。现在第 1 天用 Night1，之后从 57 条生成脚本 + 多房间示例组成的 deck 中按 tier/cycle/模板/机制去重选择；`Run.unity` 现已默认真实 API，Mock 可通过 `Use Mock` 切回。见 [肉鸽与谜题线报告](../../reports/puzzle-roguelike-report.md) 和 [真实 API 按天生成报告](../../reports/puzzle-api-on-demand-report.md)。本文 §2 的旧配置描述保留为历史记录。
+
 | 项 | 值 |
 | --- | --- |
 | 日期 | 2026-12-21 |

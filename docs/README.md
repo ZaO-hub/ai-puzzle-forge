@@ -19,6 +19,14 @@
 | WP-M3 | [M3 后端实现报告](work-packages/M3-backend-report.md) | Run API、评分/自适应/结局、night_scripts 导入与 curl 联调示例 | 后端、客户端、集成方 |
 | WP-M45 | [M4+M5 内容包与生成链路](work-packages/M4-M5-content-report.md) | 6 个 TemplateSpec、故事圣经/结局/碎片/难度/试玩方案、M4 模板填槽与校验 | 内容、后端、AI 工程 |
 | WP-M6 | [M6 实时生成沙盒](work-packages/M6-sandbox-report.md) | 隔离沙盒接口、预算/缓存/校验、评测脚本与 DeepSeek 实机结果 | AI 工程、后端、评审 |
+| R1 | [解谜设计研究：从找东西—开锁到推理—验证](research/2026-12-22-puzzle-design-research.md) | 锈湖等 8 款解谜的底层结构、驱动、难度曲线，以及本地审计与改造建议 | 所有人、策划、AI 工程 |
+| R2 | [谜题重建·第一轮实现报告](reports/puzzle-rebuild-report.md) | `mirror_light` 光路镜阵、派生线索、Night1/灯塔模板重构与验证结果 | 所有人、策划、Unity、AI 工程 |
+| R3 | [谜题重建·第二轮：镜阵多布局与 tier 自动选关](reports/puzzle-layout-bank-report.md) | 每 tier 4 套镜阵、`layout_bank` 自动选关、Night1 重开换阵、Mock Run 按 tier 选阵与验证结果 | 所有人、策划、Unity、AI 工程 |
+| R4 | [谜题重建·第三轮：镜阵铺量收尾与表现力升级](reports/puzzle-priority-report.md) | 生成池自动铺满、tier 4–6 镜阵、光束线段/镜片动画/目标光晕/错误闪红与验证结果 | 所有人、策划、Unity、AI 工程 |
+| R5 | [谜题重建·第四轮：守夜手记与并行线索链](reports/puzzle-notebook-report.md) | `SceneScript.clues`/`add_clue`、手记 UI、`signal_room_v1` 双线索链与示例 | 所有人、策划、Unity、AI 工程 |
+| R6 | [谜题重建·第五轮：肉鸽每日不重复与谜题池扩展](reports/puzzle-roguelike-report.md) | 整局脚本去重、58 条 Mock deck、工具间双线索链、6 模板/4 机制轮换 | 所有人、策划、Unity、AI 工程 |
+| R7 | [谜题重建·第六轮：真实 API、按天生成与线索闭环](reports/puzzle-api-on-demand-report.md) | Run.unity 默认真实 API、后端按天生成脚本、线索机制关联与校验拒绝重复/无来源线索 | 所有人、策划、Unity、AI 工程 |
+| R8 | [谜题重建·第七轮：机关谜题库与按玩家等级抽题](reports/puzzle-bank-report.md) | 10/100 谜题库、6 档难度、同房间多机关分布、抽题 API 与按需生成接入 | 所有人、策划、Unity、AI 工程 |
 
 ## 阅读路径
 

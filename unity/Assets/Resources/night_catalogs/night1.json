@@ -1,0 +1,130 @@
+{
+  "variants": [
+    "night_scripts/night1",
+    "night_variants/night1_v2",
+    "night_variants/night1_v3",
+    "night_variants/night1_v4"
+  ],
+  "entries": [
+    {
+      "resource": "night_scripts/night1",
+      "tier_min": 1,
+      "tier_max": 1
+    },
+    {
+      "resource": "night_variants/night1_v2",
+      "tier_min": 1,
+      "tier_max": 1
+    },
+    {
+      "resource": "night_variants/night1_v3",
+      "tier_min": 1,
+      "tier_max": 1
+    },
+    {
+      "resource": "night_variants/night1_v4",
+      "tier_min": 1,
+      "tier_max": 1
+    },
+    {
+      "resource": "night_variants/night1_t2_a",
+      "tier_min": 2,
+      "tier_max": 2
+    },
+    {
+      "resource": "night_variants/night1_t2_b",
+      "tier_min": 2,
+      "tier_max": 2
+    },
+    {
+      "resource": "night_variants/night1_t2_c",
+      "tier_min": 2,
+      "tier_max": 2
+    },
+    {
+      "resource": "night_variants/night1_t2_d",
+      "tier_min": 2,
+      "tier_max": 2
+    },
+    {
+      "resource": "night_variants/night1_t3_a",
+      "tier_min": 3,
+      "tier_max": 3
+    },
+    {
+      "resource": "night_variants/night1_t3_b",
+      "tier_min": 3,
+      "tier_max": 3
+    },
+    {
+      "resource": "night_variants/night1_t3_c",
+      "tier_min": 3,
+      "tier_max": 3
+    },
+    {
+      "resource": "night_variants/night1_t3_d",
+      "tier_min": 3,
+      "tier_max": 3
+    },
+    {
+      "resource": "night_variants/night1_t4_a",
+      "tier_min": 4,
+      "tier_max": 4
+    },
+    {
+      "resource": "night_variants/night1_t4_b",
+      "tier_min": 4,
+      "tier_max": 4
+    },
+    {
+      "resource": "night_variants/night1_t4_c",
+      "tier_min": 4,
+      "tier_max": 4
+    },
+    {
+      "resource": "night_variants/night1_t4_d",
+      "tier_min": 4,
+      "tier_max": 4
+    },
+    {
+      "resource": "night_variants/night1_t5_a",
+      "tier_min": 5,
+      "tier_max": 5
+    },
+    {
+      "resource": "night_variants/night1_t5_b",
+      "tier_min": 5,
+      "tier_max": 5
+    },
+    {
+      "resource": "night_variants/night1_t5_c",
+      "tier_min": 5,
+      "tier_max": 5
+    },
+    {
+      "resource": "night_variants/night1_t5_d",
+      "tier_min": 5,
+      "tier_max": 5
+    },
+    {
+      "resource": "night_variants/night1_t6_a",
+      "tier_min": 6,
+      "tier_max": 6
+    },
+    {
+      "resource": "night_variants/night1_t6_b",
+      "tier_min": 6,
+      "tier_max": 6
+    },
+    {
+      "resource": "night_variants/night1_t6_c",
+      "tier_min": 6,
+      "tier_max": 6
+    },
+    {
+      "resource": "night_variants/night1_t6_d",
+      "tier_min": 6,
+      "tier_max": 6
+    }
+  ]
+}

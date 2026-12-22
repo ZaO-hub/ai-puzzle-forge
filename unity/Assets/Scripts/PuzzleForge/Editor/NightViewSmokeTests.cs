@@ -33,6 +33,7 @@ namespace PuzzleForge.Editor
                 TestView("example_multirooms", false);
                 TestBootstrap();
                 TestPanels();
+                TestNotebook();
             }
             catch (Exception ex)
             {
@@ -148,7 +149,8 @@ namespace PuzzleForge.Editor
                 }
                 Check(bootstrap.IsReady, "bootstrap is ready");
                 Check(bootstrap.Runtime != null && bootstrap.View != null, "bootstrap exposes runtime and view");
-                Check(bootstrap.Runtime.Script.script_id == "ns_night1_v1", "bootstrap loaded the expected script");
+                Check(bootstrap.Runtime.Script.script_id.StartsWith("ns_night1_v"),
+                    "bootstrap loaded a night1 variant");
             }
             finally
             {
@@ -202,16 +204,46 @@ namespace PuzzleForge.Editor
             try
             {
                 var night = LoadScript("night1");
-                var symbolPanel = MechanismPanelFactory.Create(night.mechanisms[0], overlay.transform, "抽屉",
+                var mirrorPanel = MechanismPanelFactory.Create(night.mechanisms[0], overlay.transform, "镜匣",
                     answer => { }, () => { });
-                Check(symbolPanel != null, "symbol panel created");
-                Invoke(symbolPanel, "Cycle", 0);
-                Invoke(symbolPanel, "Cycle", 2);
-                Invoke(symbolPanel, "Cycle", 2);
-                var symbolAnswer = symbolPanel.CollectAnswer();
-                Check(symbolAnswer.Length == 3 && symbolAnswer[0] == "△" && symbolAnswer[1] == "○" &&
-                      symbolAnswer[2] == "□", "symbol panel cycles to the configured answer");
-                UnityEngine.Object.DestroyImmediate(symbolPanel.gameObject);
+                Check(mirrorPanel != null, "mirror panel created");
+                var mirrorCellButtons = 0;
+                var allButtons = mirrorPanel.GetComponentsInChildren<Button>(true);
+                for (var i = 0; i < allButtons.Length; i++)
+                {
+                    if (allButtons[i].name.StartsWith("Cell_") &&
+                        allButtons[i].targetGraphic != null && allButtons[i].targetGraphic.raycastTarget)
+                    {
+                        mirrorCellButtons++;
+                    }
+                }
+                Check(mirrorCellButtons >= 3, "mirror cells are clickable raycast targets");
+                var beamSegments = 0;
+                var mirrorLines = 0;
+                var panelImages = mirrorPanel.GetComponentsInChildren<Image>(true);
+                for (var i = 0; i < panelImages.Length; i++)
+                {
+                    var name = panelImages[i].name;
+                    if (name == "BeamIn" || name == "BeamOut")
+                    {
+                        if (panelImages[i].gameObject.activeSelf)
+                        {
+                            beamSegments++;
+                        }
+                    }
+                    else if (name == "MirrorLine")
+                    {
+                        mirrorLines++;
+                    }
+                }
+                Check(beamSegments >= 2, "mirror panel renders beam segments");
+                Check(mirrorLines == 3, "mirror panel renders three mirror glyphs");
+                Invoke(mirrorPanel, "Rotate", 0);
+                Invoke(mirrorPanel, "Rotate", 1);
+                var mirrorAnswer = mirrorPanel.CollectAnswer();
+                Check(mirrorAnswer.Length == 3 && mirrorAnswer[0] == "\\" && mirrorAnswer[1] == "\\" &&
+                      mirrorAnswer[2] == "/", "mirror panel rotates to the configured answer");
+                UnityEngine.Object.DestroyImmediate(mirrorPanel.gameObject);
 
                 var example = LoadScript("example_multirooms");
                 var submitted = new string[0];
@@ -242,6 +274,79 @@ namespace PuzzleForge.Editor
             {
                 UnityEngine.Object.DestroyImmediate(overlay);
             }
+        }
+
+        private static void TestNotebook()
+        {
+            var hadCamera = Camera.main != null;
+            var hadEventSystem = UnityEngine.Object.FindObjectOfType<EventSystem>() != null;
+            var root = new GameObject("NightViewSmoke_Notebook");
+            try
+            {
+                var script = LoadScript("example_multirooms");
+                var runtime = new SceneRuntime();
+                runtime.Load(script);
+                var view = root.AddComponent<PuzzleForge.Night.SceneView>();
+                view.Initialize(runtime, script);
+
+                var button = FindInactive(root.transform, "NotebookButton");
+                var overlay = FindInactive(root.transform, "NotebookOverlay");
+                Check(button != null && overlay != null, "notebook button and overlay built");
+                Check(overlay != null && !overlay.activeSelf, "notebook starts closed");
+
+                Invoke(view, "OnHotspotClicked", "tide_note");
+                Invoke(view, "OnHotspotClicked", "valve_note");
+                Check(runtime.HasClue("clue_switch_order") && runtime.HasClue("clue_valve_setting"),
+                    "view hotspots collect both parallel clues");
+                var label = GetField<Text>(view, "_notebookButtonLabel");
+                Check(label != null && label.text == "手记 2/2", "notebook button shows clue count");
+
+                Invoke(view, "OnNotebook");
+                Check(overlay != null && overlay.activeSelf, "notebook opens");
+                var body = GetField<Text>(view, "_notebookBody");
+                Check(body != null && body.text.Contains("闸刀顺序") && body.text.Contains("阀门刻度") &&
+                      body.text.Contains("第四格") && body.text.Contains("用于机关："),
+                    "notebook body lists the collected clue cards and their mechanisms");
+                Invoke(view, "CloseNotebook");
+                Check(overlay != null && !overlay.activeSelf, "notebook closes");
+
+                runtime.Load(LoadScript("night1"));
+                var rebuiltOverlay = FindInactive(root.transform, "NotebookOverlay");
+                Check(rebuiltOverlay != null && !rebuiltOverlay.activeSelf,
+                    "notebook resets after loading a new script");
+                var rebuiltLabel = GetField<Text>(view, "_notebookButtonLabel");
+                Check(rebuiltLabel != null && rebuiltLabel.text == "手记",
+                    "a script without clues keeps the plain notebook label");
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(root);
+                if (!hadCamera && Camera.main != null)
+                {
+                    UnityEngine.Object.DestroyImmediate(Camera.main.gameObject);
+                }
+                if (!hadEventSystem)
+                {
+                    var eventSystem = UnityEngine.Object.FindObjectOfType<EventSystem>();
+                    if (eventSystem != null)
+                    {
+                        UnityEngine.Object.DestroyImmediate(eventSystem.gameObject);
+                    }
+                }
+            }
+        }
+
+        private static T GetField<T>(object target, string name)
+        {
+            var type = target.GetType();
+            FieldInfo field = null;
+            while (type != null && field == null)
+            {
+                field = type.GetField(name, BindingFlags.Instance | BindingFlags.Public |
+                                             BindingFlags.NonPublic | BindingFlags.DeclaredOnly);
+                type = type.BaseType;
+            }
+            return field == null ? default(T) : (T)field.GetValue(target);
         }
 
         private static SceneScript LoadScript(string resourceName)

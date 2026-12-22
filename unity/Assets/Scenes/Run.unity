@@ -404,11 +404,12 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 896ae1acfe959224b8bfb7b4b68a13f9, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  useMock: 1
+  useMock: 0
   playerId: player-local
   apiConfig: {fileID: 11400000, guid: 4b3ad86be244f33428722d2e3b1c78c1, type: 2}
   mockConfigResource: run_mock/mock_config
   mockOutcome: 
+  cheatMode: 0
 --- !u!4 &1638884993
 Transform:
   m_ObjectHideFlags: 0

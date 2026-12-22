@@ -1,0 +1,1281 @@
+{
+  "schema_version": 1,
+  "script_id": "ns_night1_t3_b",
+  "template_id": "lighthouse_hall_v1",
+  "title": "熄灭的灯",
+  "cycle": 1,
+  "day": 1,
+  "tier": 3,
+  "theme": "mist-harbor",
+  "estimated_seconds": 300,
+  "rooms": [
+    {
+      "id": "hall",
+      "name": "灯塔门厅",
+      "background": "lighthouse_hall",
+      "hotspots": [
+        {
+          "id": "crowbar",
+          "label": "撬棍",
+          "kind": "pickup",
+          "rect": [
+            0.11,
+            0.56,
+            0.07,
+            0.19
+          ],
+          "visual": {
+            "parts": [
+              {
+                "shape": "rect",
+                "offset": [
+                  3,
+                  -3
+                ],
+                "size": [
+                  26,
+                  180
+                ],
+                "color": "#06080C",
+                "rotation": 18
+              },
+              {
+                "shape": "rect",
+                "offset": [
+                  0,
+                  0
+                ],
+                "size": [
+                  26,
+                  180
+                ],
+                "color": "#A7B3BF",
+                "rotation": 18
+              },
+              {
+                "shape": "rect",
+                "offset": [
+                  26,
+                  86
+                ],
+                "size": [
+                  50,
+                  22
+                ],
+                "color": "#A7B3BF",
+                "rotation": 60
+              }
+            ]
+          },
+          "requires": [],
+          "forbids": [
+            "crowbar_taken"
+          ],
+          "effects": [
+            {
+              "op": "give_item",
+              "item": "crowbar"
+            },
+            {
+              "op": "set_flag",
+              "flag": "crowbar_taken"
+            },
+            {
+              "op": "message",
+              "text": "你从墙角捡起一根撬棍。"
+            }
+          ],
+          "rules": []
+        },
+        {
+          "id": "toolbox",
+          "label": "工具箱",
+          "kind": "use_target",
+          "rect": [
+            0.72,
+            0.6,
+            0.15,
+            0.17
+          ],
+          "visual": {
+            "parts": [
+              {
+                "shape": "rect",
+                "offset": [
+                  4,
+                  -5
+                ],
+                "size": [
+                  240,
+                  126
+                ],
+                "color": "#07090D"
+              },
+              {
+                "shape": "rect",
+                "offset": [
+                  0,
+                  0
+                ],
+                "size": [
+                  230,
+                  120
+                ],
+                "color": "#4F3828"
+              },
+              {
+                "shape": "rect",
+                "offset": [
+                  0,
+                  62
+                ],
+                "size": [
+                  246,
+                  26
+                ],
+                "color": "#664832"
+              },
+              {
+                "shape": "rect",
+                "offset": [
+                  0,
+                  78
+                ],
+                "size": [
+                  80,
+                  12
+                ],
+                "color": "#A3B0BC"
+              },
+              {
+                "shape": "rect",
+                "offset": [
+                  -90,
+                  0
+                ],
+                "size": [
+                  10,
+                  120
+                ],
+                "color": "#7A5A3E"
+              },
+              {
+                "shape": "rect",
+                "offset": [
+                  90,
+                  0
+                ],
+                "size": [
+                  10,
+                  120
+                ],
+                "color": "#7A5A3E"
+              }
+            ]
+          },
+          "requires": [],
+          "forbids": [
+            "toolbox_open"
+          ],
+          "message": "工具箱被锈死了，得找东西撬开。",
+          "reject_message": "工具箱被锈死了，得找东西撬开。",
+          "effects": [],
+          "rules": [
+            {
+              "requires": [],
+              "forbids": [
+                "toolbox_open"
+              ],
+              "accepts": [
+                "crowbar"
+              ],
+              "effects": [
+                {
+                  "op": "consume_item",
+                  "item": "crowbar"
+                },
+                {
+                  "op": "give_item",
+                  "item": "screwdriver"
+                },
+                {
+                  "op": "give_item",
+                  "item": "matches"
+                },
+                {
+                  "op": "set_flag",
+                  "flag": "toolbox_open"
+                },
+                {
+                  "op": "message",
+                  "text": "你撬开了工具箱：一把螺丝刀，一盒火柴。"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "toolbox_open",
+          "label": "工具箱",
+          "kind": "use_target",
+          "rect": [
+            0.72,
+            0.6,
+            0.15,
+            0.17
+          ],
+          "visual": {
+            "parts": [
+              {
+                "shape": "rect",
+                "offset": [
+                  4,
+                  -5
+                ],
+                "size": [
+                  240,
+                  126
+                ],
+                "color": "#07090D"
+              },
+              {
+                "shape": "rect",
+                "offset": [
+                  0,
+                  0
+                ],
+                "size": [
+                  230,
+                  120
+                ],
+                "color": "#4F3828"
+              },
+              {
+                "shape": "rect",
+                "offset": [
+                  0,
+                  62
+                ],
+                "size": [
+                  246,
+                  26
+                ],
+                "color": "#664832"
+              },
+              {
+                "shape": "rect",
+                "offset": [
+                  0,
+                  78
+                ],
+                "size": [
+                  80,
+                  12
+                ],
+                "color": "#A3B0BC"
+              },
+              {
+                "shape": "rect",
+                "offset": [
+                  -90,
+                  0
+                ],
+                "size": [
+                  10,
+                  120
+                ],
+                "color": "#7A5A3E"
+              },
+              {
+                "shape": "rect",
+                "offset": [
+                  90,
+                  0
+                ],
+                "size": [
+                  10,
+                  120
+                ],
+                "color": "#7A5A3E"
+              },
+              {
+                "shape": "rect",
+                "offset": [
+                  0,
+                  16
+                ],
+                "size": [
+                  190,
+                  70
+                ],
+                "color": "#08080C"
+              },
+              {
+                "shape": "rect",
+                "offset": [
+                  0,
+                  6
+                ],
+                "size": [
+                  170,
+                  6
+                ],
+                "color": "#1C1510"
+              }
+            ]
+          },
+          "requires": [
+            "toolbox_open"
+          ],
+          "forbids": [],
+          "message": "工具箱里已经空了。",
+          "reject_message": "工具箱里已经空了。",
+          "effects": [],
+          "rules": [
+            {
+              "requires": [
+                "toolbox_open"
+              ],
+              "forbids": [],
+              "accepts": [],
+              "effects": [
+                {
+                  "op": "message",
+                  "text": "工具箱里已经空了。"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "tide_map",
+          "label": "潮汐图",
+          "kind": "use_target",
+          "rect": [
+            0.47,
+            0.15,
+            0.18,
+            0.24
+          ],
+          "visual": {
+            "parts": [
+              {
+                "shape": "rect",
+                "offset": [
+                  5,
+                  -5
+                ],
+                "size": [
+                  294,
+                  219
+                ],
+                "color": "#080A10"
+              },
+              {
+                "shape": "rect",
+                "offset": [
+                  0,
+                  0
+                ],
+                "size": [
+                  290,
+                  215
+                ],
+                "color": "#E7E0C8",
+                "rotation": -2
+              },
+              {
+                "shape": "rect",
+                "offset": [
+                  0,
+                  60
+                ],
+                "size": [
+                  210,
+                  4
+                ],
+                "color": "#5C4E3B"
+              },
+              {
+                "shape": "rect",
+                "offset": [
+                  0,
+                  10
+                ],
+                "size": [
+                  230,
+                  4
+                ],
+                "color": "#5C4E3B"
+              },
+              {
+                "shape": "rect",
+                "offset": [
+                  0,
+                  -40
+                ],
+                "size": [
+                  180,
+                  4
+                ],
+                "color": "#5C4E3B"
+              },
+              {
+                "shape": "circle",
+                "offset": [
+                  60,
+                  -80
+                ],
+                "size": [
+                  40,
+                  40
+                ],
+                "color": "#6B5A40"
+              },
+              {
+                "shape": "circle",
+                "offset": [
+                  -120,
+                  90
+                ],
+                "size": [
+                  14,
+                  14
+                ],
+                "color": "#8A7354"
+              }
+            ]
+          },
+          "requires": [],
+          "forbids": [
+            "map_removed"
+          ],
+          "message": "潮汐图钉在墙上，边角的钉子有点松了。",
+          "reject_message": "潮汐图钉得很牢，手边的东西用不上。",
+          "effects": [],
+          "rules": [
+            {
+              "requires": [],
+              "forbids": [],
+              "accepts": [
+                "screwdriver"
+              ],
+              "effects": [
+                {
+                  "op": "consume_item",
+                  "item": "screwdriver"
+                },
+                {
+                  "op": "give_item",
+                  "item": "lamp_wick"
+                },
+                {
+                  "op": "set_flag",
+                  "flag": "map_removed"
+                },
+                {
+                  "op": "message",
+                  "text": "螺丝松动，潮汐图后露出暗格：一截灯芯。"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "recess",
+          "label": "暗格",
+          "kind": "inspect",
+          "rect": [
+            0.49,
+            0.18,
+            0.14,
+            0.16
+          ],
+          "visual": {
+            "parts": [
+              {
+                "shape": "rect",
+                "offset": [
+                  0,
+                  0
+                ],
+                "size": [
+                  260,
+                  180
+                ],
+                "color": "#05070B"
+              },
+              {
+                "shape": "rect",
+                "offset": [
+                  0,
+                  0
+                ],
+                "size": [
+                  270,
+                  190
+                ],
+                "color": "#1C232E"
+              },
+              {
+                "shape": "rect",
+                "offset": [
+                  0,
+                  0
+                ],
+                "size": [
+                  260,
+                  180
+                ],
+                "color": "#05070B"
+              },
+              {
+                "shape": "rect",
+                "offset": [
+                  60,
+                  -40
+                ],
+                "size": [
+                  70,
+                  50
+                ],
+                "color": "#E7E0C8",
+                "rotation": -8
+              }
+            ]
+          },
+          "requires": [
+            "map_removed"
+          ],
+          "forbids": [],
+          "message": "墙后的暗格是空的。",
+          "effects": [],
+          "rules": []
+        },
+        {
+          "id": "drawer",
+          "label": "光路镜匣",
+          "kind": "mechanism",
+          "mechanism_id": "drawer_lock",
+          "rect": [
+            0.65,
+            0.44,
+            0.16,
+            0.18
+          ],
+          "visual": {
+            "parts": [
+              {
+                "shape": "rect",
+                "offset": [
+                  4,
+                  -4
+                ],
+                "size": [
+                  254,
+                  154
+                ],
+                "color": "#07080C"
+              },
+              {
+                "shape": "rect",
+                "offset": [
+                  0,
+                  0
+                ],
+                "size": [
+                  250,
+                  150
+                ],
+                "color": "#4A3426"
+              },
+              {
+                "shape": "circle",
+                "offset": [
+                  0,
+                  12
+                ],
+                "size": [
+                  136,
+                  136
+                ],
+                "color": "#2A333D"
+              },
+              {
+                "shape": "circle",
+                "offset": [
+                  0,
+                  12
+                ],
+                "size": [
+                  112,
+                  112
+                ],
+                "color": "#7FA7B7"
+              },
+              {
+                "shape": "rect",
+                "offset": [
+                  -18,
+                  12
+                ],
+                "size": [
+                  72,
+                  8
+                ],
+                "color": "#D5E7EC",
+                "rotation": -45
+              },
+              {
+                "shape": "rect",
+                "offset": [
+                  18,
+                  12
+                ],
+                "size": [
+                  72,
+                  8
+                ],
+                "color": "#D5E7EC",
+                "rotation": 45
+              }
+            ]
+          },
+          "requires": [],
+          "forbids": [
+            "drawer_open"
+          ],
+          "effects": [],
+          "rules": []
+        },
+        {
+          "id": "drawer_empty",
+          "label": "镜匣",
+          "kind": "inspect",
+          "rect": [
+            0.65,
+            0.44,
+            0.16,
+            0.18
+          ],
+          "visual": {
+            "parts": [
+              {
+                "shape": "rect",
+                "offset": [
+                  4,
+                  -4
+                ],
+                "size": [
+                  254,
+                  154
+                ],
+                "color": "#07080C"
+              },
+              {
+                "shape": "rect",
+                "offset": [
+                  0,
+                  0
+                ],
+                "size": [
+                  250,
+                  150
+                ],
+                "color": "#4A3426"
+              },
+              {
+                "shape": "circle",
+                "offset": [
+                  0,
+                  12
+                ],
+                "size": [
+                  136,
+                  136
+                ],
+                "color": "#2A333D"
+              },
+              {
+                "shape": "circle",
+                "offset": [
+                  0,
+                  12
+                ],
+                "size": [
+                  112,
+                  112
+                ],
+                "color": "#0B1118"
+              }
+            ]
+          },
+          "requires": [
+            "drawer_open"
+          ],
+          "forbids": [],
+          "message": "镜匣里已经空了。",
+          "effects": [],
+          "rules": []
+        },
+        {
+          "id": "lamp_glow",
+          "label": "",
+          "kind": "inspect",
+          "rect": [
+            0.41,
+            0.4,
+            0.24,
+            0.31
+          ],
+          "visual": {
+            "parts": [
+              {
+                "shape": "glow",
+                "offset": [
+                  0,
+                  40
+                ],
+                "size": [
+                  460,
+                  460
+                ],
+                "color": "#FFC35A99"
+              },
+              {
+                "shape": "glow",
+                "offset": [
+                  0,
+                  45
+                ],
+                "size": [
+                  180,
+                  180
+                ],
+                "color": "#FFE6A6CC"
+              }
+            ]
+          },
+          "requires": [
+            "lamp_lit"
+          ],
+          "forbids": [],
+          "message": "暖光在屋里铺开，影子缩回了角落。",
+          "effects": [],
+          "rules": []
+        },
+        {
+          "id": "lamp",
+          "label": "煤油灯",
+          "kind": "use_target",
+          "rect": [
+            0.46,
+            0.42,
+            0.14,
+            0.27
+          ],
+          "visual": {
+            "parts": [
+              {
+                "shape": "rect",
+                "offset": [
+                  4,
+                  -4
+                ],
+                "size": [
+                  108,
+                  20
+                ],
+                "color": "#05070A"
+              },
+              {
+                "shape": "rect",
+                "offset": [
+                  0,
+                  -68
+                ],
+                "size": [
+                  104,
+                  16
+                ],
+                "color": "#3A3D45"
+              },
+              {
+                "shape": "rect",
+                "offset": [
+                  0,
+                  26
+                ],
+                "size": [
+                  50,
+                  88
+                ],
+                "color": "#3D4350"
+              },
+              {
+                "shape": "rect",
+                "offset": [
+                  0,
+                  88
+                ],
+                "size": [
+                  168,
+                  54
+                ],
+                "color": "#5A5244"
+              }
+            ]
+          },
+          "requires": [],
+          "forbids": [],
+          "message": "煤油灯里空空的，没有灯芯。",
+          "reject_message": "煤油灯里空空的，没有灯芯。",
+          "effects": [],
+          "rules": [
+            {
+              "requires": [],
+              "forbids": [
+                "lamp_wicked"
+              ],
+              "accepts": [
+                "lamp_wick"
+              ],
+              "effects": [
+                {
+                  "op": "consume_item",
+                  "item": "lamp_wick"
+                },
+                {
+                  "op": "set_flag",
+                  "flag": "lamp_wicked"
+                },
+                {
+                  "op": "message",
+                  "text": "你把灯芯装进了煤油灯。"
+                }
+              ]
+            },
+            {
+              "requires": [],
+              "forbids": [
+                "lamp_wicked"
+              ],
+              "accepts": [],
+              "effects": [
+                {
+                  "op": "message",
+                  "text": "煤油灯里空空的，没有灯芯。"
+                }
+              ]
+            },
+            {
+              "requires": [
+                "lamp_wicked"
+              ],
+              "forbids": [
+                "kerosene_in_lamp"
+              ],
+              "accepts": [
+                "kerosene"
+              ],
+              "effects": [
+                {
+                  "op": "consume_item",
+                  "item": "kerosene"
+                },
+                {
+                  "op": "set_flag",
+                  "flag": "kerosene_in_lamp"
+                },
+                {
+                  "op": "message",
+                  "text": "煤油倒进了灯座，屋里飘起油味。"
+                }
+              ]
+            },
+            {
+              "requires": [
+                "lamp_wicked"
+              ],
+              "forbids": [
+                "kerosene_in_lamp"
+              ],
+              "accepts": [],
+              "effects": [
+                {
+                  "op": "message",
+                  "text": "灯芯是干的，需要煤油。"
+                }
+              ]
+            },
+            {
+              "requires": [
+                "kerosene_in_lamp"
+              ],
+              "forbids": [
+                "lamp_lit"
+              ],
+              "accepts": [
+                "matches"
+              ],
+              "effects": [
+                {
+                  "op": "consume_item",
+                  "item": "matches"
+                },
+                {
+                  "op": "give_item",
+                  "item": "lantern"
+                },
+                {
+                  "op": "set_flag",
+                  "flag": "lamp_lit"
+                },
+                {
+                  "op": "message",
+                  "text": "火柴一划，灯芯亮了起来。你提起这盏灯，屋里暖了。"
+                }
+              ]
+            },
+            {
+              "requires": [
+                "kerosene_in_lamp"
+              ],
+              "forbids": [
+                "lamp_lit"
+              ],
+              "accepts": [],
+              "effects": [
+                {
+                  "op": "message",
+                  "text": "灯芯和煤油都齐了，还差一点火光。"
+                }
+              ]
+            },
+            {
+              "requires": [
+                "lamp_lit"
+              ],
+              "forbids": [],
+              "accepts": [],
+              "effects": [
+                {
+                  "op": "message",
+                  "text": "灯已经点亮。"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "signal_stand",
+          "label": "信号台",
+          "kind": "use_target",
+          "rect": [
+            0.073,
+            0.444,
+            0.104,
+            0.259
+          ],
+          "visual": {
+            "parts": [
+              {
+                "shape": "rect",
+                "offset": [
+                  3,
+                  -3
+                ],
+                "size": [
+                  52,
+                  196
+                ],
+                "color": "#05080C"
+              },
+              {
+                "shape": "rect",
+                "offset": [
+                  0,
+                  -30
+                ],
+                "size": [
+                  46,
+                  190
+                ],
+                "color": "#3C4654"
+              },
+              {
+                "shape": "rect",
+                "offset": [
+                  0,
+                  96
+                ],
+                "size": [
+                  170,
+                  26
+                ],
+                "color": "#596575"
+              },
+              {
+                "shape": "rect",
+                "offset": [
+                  0,
+                  -128
+                ],
+                "size": [
+                  120,
+                  22
+                ],
+                "color": "#323B48"
+              },
+              {
+                "shape": "circle",
+                "offset": [
+                  0,
+                  88
+                ],
+                "size": [
+                  28,
+                  28
+                ],
+                "color": "#C9A85C"
+              }
+            ]
+          },
+          "requires": [],
+          "forbids": [
+            "lantern_placed"
+          ],
+          "message": "信号台空着，需要一盏点亮的灯。",
+          "reject_message": "信号台空着，需要一盏点亮的灯。",
+          "effects": [],
+          "rules": [
+            {
+              "requires": [],
+              "forbids": [
+                "lamp_lit"
+              ],
+              "accepts": [],
+              "effects": [
+                {
+                  "op": "message",
+                  "text": "信号台空着，需要一盏点亮的灯。"
+                }
+              ]
+            },
+            {
+              "requires": [
+                "lamp_lit"
+              ],
+              "forbids": [],
+              "accepts": [
+                "lantern"
+              ],
+              "effects": [
+                {
+                  "op": "consume_item",
+                  "item": "lantern"
+                },
+                {
+                  "op": "set_flag",
+                  "flag": "lantern_placed"
+                },
+                {
+                  "op": "message",
+                  "text": "你把提灯放上信号台。光束切开雾，海面第一次有了方向。"
+                }
+              ]
+            },
+            {
+              "requires": [
+                "lamp_lit"
+              ],
+              "forbids": [],
+              "accepts": [],
+              "effects": [
+                {
+                  "op": "message",
+                  "text": "把提灯放上去——先在物品栏选中它。"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "signal_beam",
+          "label": "光束",
+          "kind": "inspect",
+          "rect": [
+            0.073,
+            0.444,
+            0.104,
+            0.259
+          ],
+          "visual": {
+            "parts": [
+              {
+                "shape": "glow",
+                "offset": [
+                  0,
+                  96
+                ],
+                "size": [
+                  420,
+                  420
+                ],
+                "color": "#FFCC6688"
+              },
+              {
+                "shape": "glow",
+                "offset": [
+                  0,
+                  96
+                ],
+                "size": [
+                  180,
+                  180
+                ],
+                "color": "#FFE4A0CC"
+              }
+            ]
+          },
+          "requires": [
+            "lantern_placed"
+          ],
+          "forbids": [],
+          "message": "光束扫过海面，雾里第一次有了方向。",
+          "effects": [],
+          "rules": []
+        }
+      ]
+    }
+  ],
+  "items": [
+    {
+      "id": "crowbar",
+      "label": "撬棍",
+      "glyph": "撬",
+      "description": "一根铁撬棍，能撬开箱子或松动的钉子。"
+    },
+    {
+      "id": "screwdriver",
+      "label": "螺丝刀",
+      "glyph": "刀",
+      "description": "一把旧螺丝刀，拧螺丝很方便。"
+    },
+    {
+      "id": "matches",
+      "label": "火柴",
+      "glyph": "火",
+      "description": "一盒受潮的火柴，不知道还能不能划着。"
+    },
+    {
+      "id": "lamp_wick",
+      "label": "灯芯",
+      "glyph": "芯",
+      "description": "一卷棉灯芯。"
+    },
+    {
+      "id": "kerosene",
+      "label": "煤油",
+      "glyph": "油",
+      "description": "一小罐煤油。"
+    },
+    {
+      "id": "lantern",
+      "label": "提灯",
+      "glyph": "灯",
+      "description": "一盏点亮的提灯，暖得惊人。"
+    }
+  ],
+  "mechanisms": [
+    {
+      "id": "drawer_lock",
+      "type": "mirror_light",
+      "params": {
+        "cols": 5,
+        "rows": 5,
+        "start": {
+          "row": 0,
+          "col": 0,
+          "dir": "E"
+        },
+        "target": {
+          "row": 3,
+          "col": 3
+        },
+        "mirrors": [
+          {
+            "id": "m1",
+            "row": 2,
+            "col": 0,
+            "label": "镜 1"
+          },
+          {
+            "id": "m2",
+            "row": 1,
+            "col": 4,
+            "label": "镜 2"
+          },
+          {
+            "id": "m3",
+            "row": 2,
+            "col": 3,
+            "label": "镜 3"
+          },
+          {
+            "id": "m4",
+            "row": 1,
+            "col": 0,
+            "label": "镜 4"
+          },
+          {
+            "id": "m5",
+            "row": 0,
+            "col": 4,
+            "label": "镜 5"
+          }
+        ]
+      },
+      "answer": [
+        "\\",
+        "/",
+        "\\",
+        "/",
+        "\\"
+      ],
+      "reward": {
+        "flags": [
+          "drawer_open"
+        ],
+        "items": [
+          "kerosene"
+        ],
+        "message": "镜面把光折回匣内，锁扣弹开——里面是一小罐煤油。"
+      },
+      "reject_message": "镜片转动了，但光还没有照进匣子。",
+      "clue": []
+    }
+  ],
+  "goals": [
+    "lamp_lit",
+    "lantern_placed"
+  ],
+  "narrative": {
+    "intro": "雾港。十月。\n老守夜人失踪的第七天，村里人把钥匙塞进你手里。\n\n「灯不能灭。」",
+    "outro": "灯亮了。信号台的光束切开雾，海面第一次有了方向。",
+    "memory": "老秦的日志（第 1 页）\n\n「灯灭的第一夜，我在雾里听见了自己的名字。\n灯不亮，不一定是没油。先看光有没有走对路。」",
+    "hints": [
+      "墙角那根锈铁条，也许能撬开什么东西。",
+      "工具箱打开后，试试拆下墙上那张钉得有点松的图。",
+      "镜匣的光路要从左上角进来。转动镜片，让亮起的格子一路通到圆形镜片。"
+    ]
+  },
+  "meta": {
+    "step_count": 8,
+    "room_count": 1,
+    "hotspot_count": 11,
+    "distractor_count": 0,
+    "source": "manual",
+    "model": null
+  }
+}

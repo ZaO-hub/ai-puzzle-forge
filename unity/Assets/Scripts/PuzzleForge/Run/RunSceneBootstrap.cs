@@ -19,15 +19,39 @@ namespace PuzzleForge.Run
         [SerializeField] private string playerId = "player-local";
         [SerializeField] private ApiConfig apiConfig;
 
+        [Header("Cheat")]
+        [Tooltip("Show the 'skip this night' button on the Day HUD. The button completes the day with full metrics and advances without losing a life.")]
+        [SerializeField] private bool cheatMode = false;
+
         [Header("Mock")]
         [Tooltip("Resources path of the mock config (without .json).")]
         [SerializeField] private string mockConfigResource = "run_mock/mock_config";
         [Tooltip("Optional override: auto | pass_all | force_end_1 | force_end_2 | force_end_3 | force_end_4")]
         [SerializeField] private string mockOutcome = "";
 
+        public const string SmokeMockSessionKey = "PuzzleForge.RunSmoke.UseMock";
+
         public RunController Controller { get; private set; }
         public bool IsReady { get; private set; }
         public string LoadError { get; private set; }
+        public bool UseMock
+        {
+            get { return useMock; }
+            set { useMock = value; }
+        }
+        private bool EffectiveUseMock
+        {
+            get
+            {
+#if UNITY_EDITOR
+                if (UnityEditor.SessionState.GetBool(SmokeMockSessionKey, false))
+                {
+                    return true;
+                }
+#endif
+                return useMock;
+            }
+        }
 
         private bool _starting;
 
@@ -51,7 +75,7 @@ namespace PuzzleForge.Run
 
                 IRunApi api;
                 TelemetryBuffer buffer = null;
-                if (useMock)
+                if (EffectiveUseMock)
                 {
                     // Mock mode is fully local: silence any TelemetryBuffer object left
                     // in the scene so no stray network flush happens.
@@ -88,6 +112,7 @@ namespace PuzzleForge.Run
                 {
                     Controller = gameObject.AddComponent<RunController>();
                 }
+                Controller.CheatMode = cheatMode;
                 Controller.Initialize(api, buffer, resolvedPlayer);
                 IsReady = true;
                 await Controller.StartupAsync();

@@ -27,6 +27,7 @@ namespace PuzzleForge.Night
         public string[] inventory = new string[0];
         public string selected_item;
         public string[] solved_mechanisms = new string[0];
+        public string[] clues = new string[0];
     }
 
     public class SceneInteractionResult
@@ -54,6 +55,7 @@ namespace PuzzleForge.Night
         private readonly HashSet<string> _flags = new HashSet<string>();
         private readonly List<string> _inventory = new List<string>();
         private readonly HashSet<string> _solved = new HashSet<string>();
+        private readonly HashSet<string> _clues = new HashSet<string>();
         private readonly Dictionary<string, int> _attempts = new Dictionary<string, int>();
 
         private SceneScript _script;
@@ -150,6 +152,7 @@ namespace PuzzleForge.Night
             _flags.Clear();
             _inventory.Clear();
             _solved.Clear();
+            _clues.Clear();
             _attempts.Clear();
             _selectedItem = null;
             _lastMessage = "";
@@ -176,12 +179,26 @@ namespace PuzzleForge.Night
                 }
             }
 
+            var clues = new List<string>();
+            if (_script != null && _script.clues != null)
+            {
+                for (var i = 0; i < _script.clues.Length; i++)
+                {
+                    var clue = _script.clues[i];
+                    if (clue != null && !string.IsNullOrEmpty(clue.id) && _clues.Contains(clue.id))
+                    {
+                        clues.Add(clue.id);
+                    }
+                }
+            }
+
             return new SceneState
             {
                 flags = new List<string>(_flags).ToArray(),
                 inventory = _inventory.ToArray(),
                 selected_item = _selectedItem,
-                solved_mechanisms = solved.ToArray()
+                solved_mechanisms = solved.ToArray(),
+                clues = clues.ToArray()
             };
         }
 
@@ -240,6 +257,19 @@ namespace PuzzleForge.Night
                     if (!string.IsNullOrEmpty(id) && GetMechanism(id) != null)
                     {
                         _solved.Add(id);
+                    }
+                }
+            }
+
+            _clues.Clear();
+            if (state.clues != null)
+            {
+                for (var i = 0; i < state.clues.Length; i++)
+                {
+                    var id = state.clues[i];
+                    if (!string.IsNullOrEmpty(id) && GetClueModel(id) != null)
+                    {
+                        _clues.Add(id);
                     }
                 }
             }
@@ -352,6 +382,35 @@ namespace PuzzleForge.Night
             }
             return null;
         }
+
+        public SceneClue GetClueModel(string clueId)
+        {
+            if (_script == null || _script.clues == null || string.IsNullOrEmpty(clueId))
+            {
+                return null;
+            }
+            for (var i = 0; i < _script.clues.Length; i++)
+            {
+                var clue = _script.clues[i];
+                if (clue != null && clue.id == clueId)
+                {
+                    return clue;
+                }
+            }
+            return null;
+        }
+
+        public bool HasClue(string clueId)
+        {
+            return !string.IsNullOrEmpty(clueId) && _clues.Contains(clueId);
+        }
+
+        public int ClueTotal
+        {
+            get { return _script == null || _script.clues == null ? 0 : _script.clues.Length; }
+        }
+
+        public int CollectedClueCount { get { return _clues.Count; } }
 
         public bool IsHotspotVisible(string hotspotId)
         {
@@ -863,6 +922,13 @@ namespace PuzzleForge.Night
                         if (!string.IsNullOrEmpty(effect.flag))
                         {
                             _flags.Remove(effect.flag);
+                        }
+                        break;
+
+                    case "add_clue":
+                        if (!string.IsNullOrEmpty(effect.clue) && GetClueModel(effect.clue) != null)
+                        {
+                            _clues.Add(effect.clue);
                         }
                         break;
 

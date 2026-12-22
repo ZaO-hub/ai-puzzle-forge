@@ -44,6 +44,8 @@ def build_container(settings: Settings) -> Container:
     sessions = SessionService(settings, store, players, recommender, generator, llm)
     analytics = AnalyticsService(store, llm)
     runs = RunService(settings, store)
+    nightgen = NightgenService(settings, store, llm, runs)
+    runs.set_nightgen(nightgen)
     return Container(
         settings=settings,
         store=store,
@@ -56,6 +58,6 @@ def build_container(settings: Settings) -> Container:
         sessions=sessions,
         analytics=analytics,
         runs=runs,
-        nightgen=NightgenService(settings, store, llm, runs),
+        nightgen=nightgen,
         sandbox=SandboxService(settings, store, llm),
     )

@@ -16,6 +16,7 @@ namespace PuzzleForge.Run
         public Action OnExitClicked;
         public Action OnAbandonConfirmed;
         public Action OnAbandonCancelled;
+        public Action OnCheatSkipClicked;
 
         private Text _titleText;
         private Text _livesText;
@@ -24,6 +25,7 @@ namespace PuzzleForge.Run
         private Button _hintButton;
         private Button _abandonButton;
         private Button _exitButton;
+        private Button _cheatButton;
         private GameObject _confirmRoot;
 
         public bool IsConfirmOpen
@@ -58,6 +60,10 @@ namespace PuzzleForge.Run
             _exitButton = RunUi.Button(top.transform, "ExitButton", "退出", new Vector2(1f, 1f), new Vector2(1f, 1f),
                 new Vector2(-24f, -16f), new Vector2(112f, 50f), new Color(0.24f, 0.26f, 0.32f), 24,
                 () => Fire(OnExitClicked));
+            _cheatButton = RunUi.Button(top.transform, "CheatSkipButton", "跳过本夜", new Vector2(0f, 1f),
+                new Vector2(0f, 1f), new Vector2(800f, -16f), new Vector2(170f, 50f),
+                new Color(0.45f, 0.20f, 0.20f), 24, () => Fire(OnCheatSkipClicked));
+            _cheatButton.gameObject.SetActive(false);
 
             _hintText = RunUi.Label(root, "HintText", "", 24, RunUi.Gold, TextAnchor.MiddleCenter,
                 new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -100f), new Vector2(1400f, 52f), true);
@@ -138,6 +144,15 @@ namespace PuzzleForge.Run
             if (_hintButton != null) _hintButton.interactable = enabled;
             if (_abandonButton != null) _abandonButton.interactable = enabled;
             if (_exitButton != null) _exitButton.interactable = enabled;
+            if (_cheatButton != null) _cheatButton.interactable = enabled;
+        }
+
+        public void SetCheatVisible(bool visible)
+        {
+            if (_cheatButton != null)
+            {
+                _cheatButton.gameObject.SetActive(visible);
+            }
         }
 
         public void ShowAbandonConfirm()

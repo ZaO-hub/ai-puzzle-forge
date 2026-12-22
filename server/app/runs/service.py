@@ -76,6 +76,11 @@ class RunService:
         self._settings = settings
         self._store = store
         self._lock = threading.RLock()
+        self._nightgen = None
+
+    def set_nightgen(self, nightgen: Any) -> None:
+        """Attach the generation service after container construction."""
+        self._nightgen = nightgen
 
     # --------------------------------------------------------------- lifecycle
     def ensure_default_endings(self) -> None:
@@ -204,7 +209,7 @@ class RunService:
                     {
                         "pending_day": day,
                         "pending_script_id": script_doc["_id"],
-                        "used_script_ids": used[-10:],
+                        "used_script_ids": used,
                     }
                 )
             curve = list(run.get("tier_curve") or [1])
@@ -429,6 +434,86 @@ class RunService:
         )
 
     # -------------------------------------------------------------- script selection
+    @staticmethod
+    def _recency_score(values: list[str], value: str) -> int:
+        score = 0
+        for index, item in enumerate(values):
+            if item == value:
+                score += index + 1
+        return score
+
+    @staticmethod
+    def _mechanism_signature(doc: dict[str, Any]) -> str:
+        script = doc.get("script") if isinstance(doc.get("script"), dict) else {}
+        types = sorted(
+            {
+                str(mechanism.get("type"))
+                for mechanism in (script.get("mechanisms") or [])
+                if isinstance(mechanism, dict) and mechanism.get("type")
+            }
+        )
+        return "|".join(types)
+
+    def _diversity_context(
+        self, run: dict[str, Any]
+    ) -> tuple[list[str], list[str], list[str]]:
+        used_ordered = [str(s) for s in (run.get("used_script_ids") or []) if s]
+        recent_templates: list[str] = []
+        recent_signatures: list[str] = []
+        for script_id in used_ordered[-3:]:
+            previous = self._store.get(COLLECTION_SCRIPTS, script_id)
+            if not previous:
+                continue
+            recent_templates.append(str(previous.get("template_id") or ""))
+            recent_signatures.append(self._mechanism_signature(previous))
+        return used_ordered, recent_templates, recent_signatures
+
+    def _used_puzzle_ids(self, used_script_ids: list[str]) -> list[str]:
+        """Collect bank puzzle ids from every script already used in this run."""
+        puzzle_ids: list[str] = []
+        seen: set[str] = set()
+        for script_id in used_script_ids:
+            doc = self._store.get(COLLECTION_SCRIPTS, script_id)
+            script = doc.get("script") if isinstance(doc, dict) and isinstance(doc.get("script"), dict) else {}
+            for mechanism in script.get("mechanisms") or []:
+                if not isinstance(mechanism, dict):
+                    continue
+                puzzle_id = str(mechanism.get("puzzle_id") or "")
+                if puzzle_id and puzzle_id not in seen:
+                    seen.add(puzzle_id)
+                    puzzle_ids.append(puzzle_id)
+        return puzzle_ids
+
+    def _generate_script_for_run(self, run: dict[str, Any]) -> dict[str, Any] | None:
+        if not bool(getattr(self._settings, "generate_daily_scripts", False)):
+            return None
+        if self._nightgen is None:
+            return None
+        used_ordered, recent_templates, recent_signatures = self._diversity_context(run)
+        try:
+            doc = self._nightgen.generate_for_run(
+                run_id=str(run.get("_id") or ""),
+                day=int(run.get("day", 1)),
+                tier=int(run.get("tier", 1)),
+                cycle=int(run.get("cycle", 1)),
+                used_script_ids=used_ordered,
+                recent_template_ids=recent_templates,
+                recent_signatures=recent_signatures,
+                used_puzzle_ids=self._used_puzzle_ids(used_ordered),
+            )
+        except Exception:  # generation is best-effort; fall back to stored scripts
+            log.exception("on-demand night generation failed for run %s", run.get("_id"))
+            return None
+        if doc is not None:
+            log.info(
+                "generated night %s for run %s day %s (template=%s)",
+                doc.get("_id"),
+                run.get("_id"),
+                run.get("day"),
+                doc.get("template_id"),
+            )
+        return doc
+
     def _script_for_day(self, run: dict[str, Any]) -> dict[str, Any] | None:
         """Return the script selected for run.day, reusing the pending choice."""
         pending_day = run.get("pending_day")
@@ -437,6 +522,9 @@ class RunService:
             doc = self._store.get(COLLECTION_SCRIPTS, pending_script_id)
             if doc and doc.get("status") == "active":
                 return doc
+        generated = self._generate_script_for_run(run)
+        if generated is not None:
+            return generated
         return self._select_script(run)
 
     def _select_script(self, run: dict[str, Any]) -> dict[str, Any] | None:
@@ -448,37 +536,51 @@ class RunService:
         if not active:
             return None
         active.sort(key=lambda d: (str(d.get("created_at") or ""), str(d["_id"])))
-        used = set(run.get("used_script_ids") or [])
+        used_ordered, recent_templates, recent_signatures = self._diversity_context(run)
+        used = set(used_ordered)
         cycle = int(run.get("cycle", 1))
         tier = int(run.get("tier", 1))
 
+        def diversity_rank(doc: dict[str, Any]) -> tuple[int, int, str, str]:
+            template = str(doc.get("template_id") or "")
+            signature = self._mechanism_signature(doc)
+            return (
+                self._recency_score(recent_templates, template),
+                self._recency_score(recent_signatures, signature),
+                str(doc.get("created_at") or ""),
+                str(doc["_id"]),
+            )
+
         def in_cycle(doc: dict[str, Any]) -> bool:
             return int(doc.get("cycle_min", 1)) <= cycle <= int(doc.get("cycle_max", 4))
-
-        def pick(pool: list[dict[str, Any]]) -> dict[str, Any] | None:
-            if not pool:
-                return None
-            cyc_unused = [d for d in pool if in_cycle(d) and d["_id"] not in used]
-            if cyc_unused:
-                return cyc_unused[0]
-            unused = [d for d in pool if d["_id"] not in used]
-            if unused:
-                return unused[0]
-            cyc = [d for d in pool if in_cycle(d)]
-            if cyc:
-                return cyc[0]
-            return pool[0]
 
         tiers_order = [tier]
         for delta in range(1, 6):
             for candidate in (tier - delta, tier + delta):
                 if 1 <= candidate <= 6:
                     tiers_order.append(candidate)
+
+        # Never repeat a script while any tier still has an unused one. The
+        # closest tier wins, then same-cycle, then template/mechanism diversity.
         for candidate_tier in tiers_order:
-            chosen = pick([d for d in active if int(d.get("tier", 0)) == candidate_tier])
-            if chosen is not None:
-                return chosen
-        return pick(active)
+            pool = [d for d in active if int(d.get("tier", 0)) == candidate_tier]
+            unused_pool = [d for d in pool if d["_id"] not in used]
+            if not unused_pool:
+                continue
+            cyc_unused = [d for d in unused_pool if in_cycle(d)]
+            candidates = cyc_unused or unused_pool
+            return sorted(candidates, key=diversity_rank)[0]
+
+        # All scripts are exhausted: fall back to a used one, still preferring
+        # the current tier, the current cycle, and variety.
+        for candidate_tier in tiers_order:
+            pool = [d for d in active if int(d.get("tier", 0)) == candidate_tier]
+            if not pool:
+                continue
+            cyc = [d for d in pool if in_cycle(d)]
+            candidates = cyc or pool
+            return sorted(candidates, key=diversity_rank)[0]
+        return sorted(active, key=diversity_rank)[0] if active else None
 
     # ---------------------------------------------------------- night script admin
     def import_night_scripts(self, items: list[dict[str, Any]]) -> NightScriptImportResponse:

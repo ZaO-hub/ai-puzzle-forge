@@ -1,0 +1,318 @@
+{
+  "schema_version": 1,
+  "script_id": "ns_stairwell_v1_t2_c3_4ff64fb9",
+  "template_id": "stairwell_v1",
+  "title": "楼梯间",
+  "cycle": 3,
+  "day": 11,
+  "tier": 2,
+  "theme": "mist-harbor",
+  "estimated_seconds": 260,
+  "rooms": [
+    {
+      "id": "stairwell",
+      "name": "楼梯间",
+      "background": "stairwell",
+      "hotspots": [
+        {
+          "id": "oil_pickup",
+          "label": "灯油",
+          "kind": "pickup",
+          "rect": [
+            0.1,
+            0.62,
+            0.1,
+            0.12
+          ],
+          "visual": {
+            "shape": "rect",
+            "color": "#B08C4C"
+          },
+          "requires": [],
+          "forbids": [
+            "oil_taken"
+          ],
+          "message": "你在楼梯转角找到一小壶灯油。",
+          "effects": [
+            {
+              "op": "give_item",
+              "item": "oil"
+            },
+            {
+              "op": "set_flag",
+              "flag": "oil_taken"
+            },
+            {
+              "op": "message",
+              "text": "你在楼梯转角找到一小壶灯油。"
+            }
+          ],
+          "rules": []
+        },
+        {
+          "id": "wall_lamp",
+          "label": "壁灯",
+          "kind": "use_target",
+          "rect": [
+            0.42,
+            0.18,
+            0.16,
+            0.24
+          ],
+          "visual": {
+            "shape": "rect",
+            "color": "#5A5244"
+          },
+          "requires": [],
+          "forbids": [
+            "wall_lamp_lit"
+          ],
+          "message": "壁灯干着，灯座里一点油都不剩。",
+          "reject_message": "壁灯干着，灯座里一点油都不剩。",
+          "effects": [],
+          "rules": [
+            {
+              "requires": [],
+              "forbids": [
+                "wall_lamp_lit"
+              ],
+              "accepts": [
+                "oil"
+              ],
+              "effects": [
+                {
+                  "op": "consume_item",
+                  "item": "oil"
+                },
+                {
+                  "op": "set_flag",
+                  "flag": "wall_lamp_lit"
+                },
+                {
+                  "op": "message",
+                  "text": "壁灯亮了，昏黄的光照出墙上几道旧刻痕。"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "carving",
+          "label": "刻痕",
+          "kind": "inspect",
+          "rect": [
+            0.7,
+            0.22,
+            0.2,
+            0.28
+          ],
+          "visual": {
+            "shape": "rect",
+            "color": "#6B5A40"
+          },
+          "requires": [
+            "wall_lamp_lit"
+          ],
+          "forbids": [],
+          "message": "刻痕旁有三个被涂黑的记号，顺序像是：先中间、再左边、最后右边。",
+          "effects": [
+            {
+              "op": "message",
+              "text": "刻痕旁有三个被涂黑的记号，顺序像是：先中间、再左边、最后右边。"
+            }
+          ],
+          "rules": []
+        },
+        {
+          "id": "stairs_switch",
+          "label": "楼道开关",
+          "kind": "mechanism",
+          "rect": [
+            0.64,
+            0.58,
+            0.22,
+            0.24
+          ],
+          "visual": {
+            "shape": "rect",
+            "color": "#2E3842"
+          },
+          "mechanism_id": "stairs_seq",
+          "requires": [
+            "wall_lamp_lit"
+          ],
+          "forbids": [
+            "stairs_open"
+          ],
+          "effects": [],
+          "rules": []
+        },
+        {
+          "id": "top_door",
+          "label": "楼梯顶端的门",
+          "kind": "use_target",
+          "rect": [
+            0.38,
+            0.7,
+            0.24,
+            0.2
+          ],
+          "visual": {
+            "shape": "rect",
+            "color": "#3A2A1E"
+          },
+          "requires": [
+            "stairs_open"
+          ],
+          "forbids": [
+            "stairs_climbed"
+          ],
+          "message": "楼梯顶端的门关着，下面的开关还没有合上。",
+          "reject_message": "楼梯顶端的门关着，下面的开关还没有合上。",
+          "effects": [],
+          "rules": [
+            {
+              "requires": [
+                "stairs_open"
+              ],
+              "forbids": [
+                "stairs_climbed"
+              ],
+              "accepts": [],
+              "effects": [
+                {
+                  "op": "set_flag",
+                  "flag": "stairs_climbed"
+                },
+                {
+                  "op": "message",
+                  "text": "你推开门，塔顶的风带着雾吹了进来。"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "distractor_1",
+          "label": "坏掉的壁灯罩",
+          "kind": "inspect",
+          "rect": [
+            0.015,
+            0.02,
+            0.1,
+            0.085
+          ],
+          "visual": {
+            "shape": "rect",
+            "color": "#555B63"
+          },
+          "requires": [],
+          "forbids": [],
+          "effects": [
+            {
+              "op": "message",
+              "text": "这里没有特别的线索。"
+            }
+          ],
+          "rules": [],
+          "message": "这里没有特别的线索。"
+        },
+        {
+          "id": "distractor_2",
+          "label": "缠成团的旧绳",
+          "kind": "inspect",
+          "rect": [
+            0.15,
+            0.02,
+            0.1,
+            0.085
+          ],
+          "visual": {
+            "shape": "rect",
+            "color": "#555B63"
+          },
+          "requires": [],
+          "forbids": [],
+          "effects": [
+            {
+              "op": "message",
+              "text": "这里没有特别的线索。"
+            }
+          ],
+          "rules": [],
+          "message": "这里没有特别的线索。"
+        }
+      ]
+    }
+  ],
+  "items": [
+    {
+      "id": "oil",
+      "label": "灯油",
+      "glyph": "油",
+      "description": "一小壶灯油，能让熄灭的壁灯重新亮起来。"
+    }
+  ],
+  "mechanisms": [
+    {
+      "id": "stairs_seq",
+      "type": "switch_sequence",
+      "params": {
+        "switches": [
+          {
+            "id": "a",
+            "label": "红"
+          },
+          {
+            "id": "b",
+            "label": "蓝"
+          },
+          {
+            "id": "c",
+            "label": "绿"
+          }
+        ],
+        "length": 3
+      },
+      "answer": [
+        "a",
+        "b",
+        "c"
+      ],
+      "clue": [
+        "闸旁图例：红=△，蓝=□，绿=○",
+        "刻痕顺序：△ → □ → ○"
+      ],
+      "reward": {
+        "flags": [
+          "stairs_open"
+        ],
+        "items": [],
+        "message": "三个开关依次合上，楼梯顶端的木门咔哒一声松开了。"
+      },
+      "reject_message": "拉闸顺序不对，楼道里的灯闪了一下又灭了。"
+    }
+  ],
+  "clues": [],
+  "goals": [
+    "stairs_climbed"
+  ],
+  "narrative": {
+    "intro": "楼梯间比别处更暗。你扶着墙往上走，脚下每一级台阶都像在回声里应和。",
+    "outro": "顶端的木门打开了，塔顶信号室的光从门缝里漏下来。",
+    "memory": "老秦的日志：楼梯间的壁灯不能灭。壁灯亮着，刻痕才会显出来；刻痕记的是拉闸的顺序。",
+    "hints": [
+      "先让楼梯间的壁灯亮起来，角落的灯油应该能用。",
+      "壁灯亮后看看墙上的刻痕，它记着拉闸的顺序。",
+      "刻痕只给了位置顺序；用闸旁的图例把符号换成颜色。"
+    ]
+  },
+  "meta": {
+    "step_count": 4,
+    "room_count": 1,
+    "hotspot_count": 7,
+    "distractor_count": 2,
+    "source": "template",
+    "model": null
+  }
+}

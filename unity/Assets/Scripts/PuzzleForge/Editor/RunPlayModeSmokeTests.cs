@@ -58,6 +58,9 @@ namespace PuzzleForge.Editor
             SessionState.SetBool(DoneKey, false);
             SessionState.SetInt(FrameKey, 0);
             EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+            // The shipped scene points at the real API; SessionState survives
+            // the play-mode domain reload so this smoke test remains offline.
+            SessionState.SetBool(RunSceneBootstrap.SmokeMockSessionKey, true);
             EditorApplication.EnterPlaymode();
         }
 
@@ -129,6 +132,7 @@ namespace PuzzleForge.Editor
 
         private static void Finish(bool batch)
         {
+            SessionState.SetBool(RunSceneBootstrap.SmokeMockSessionKey, false);
             if (batch)
             {
                 EditorApplication.update -= OnUpdate;
@@ -160,7 +164,8 @@ namespace PuzzleForge.Editor
             Check(controller.Runtime != null && controller.Runtime.Loaded, "M1 runtime loaded the day script");
             Check(controller.View != null, "M1 SceneView exists after the first day");
             Check(controller.CurrentPayload != null && controller.CurrentPayload.script != null &&
-                  controller.CurrentPayload.script.script_id == "ns_night1_v1", "day 1 uses night1 script");
+                  controller.CurrentPayload.script.script_id.StartsWith("ns_night1_"),
+                "day 1 uses a night1 variant");
             Check(controller.Hud.gameObject.activeSelf, "HUD is visible on the Day screen");
             Check(controller.View != null && !controller.View.BottomActionButtonsVisible,
                 "M1 bottom hint/restart buttons are hidden");
@@ -188,8 +193,8 @@ namespace PuzzleForge.Editor
             runtime.Interact("tide_map");
             runtime.Interact("recess");
             runtime.Interact("drawer");
-            runtime.SubmitMechanism("drawer_lock", new[] { "○", "○", "○" });
-            runtime.SubmitMechanism("drawer_lock", new[] { "△", "○", "□" });
+            runtime.SubmitMechanism("drawer_lock", new[] { "/", "/", "/" });
+            runtime.SubmitMechanism("drawer_lock", runtime.Script.mechanisms[0].answer);
             runtime.SelectItem("lamp_wick");
             runtime.Interact("lamp");
             runtime.SelectItem("kerosene");

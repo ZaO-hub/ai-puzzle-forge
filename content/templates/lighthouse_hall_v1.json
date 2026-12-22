@@ -8,62 +8,95 @@
     "name": "灯塔门厅",
     "background": "lighthouse_hall"
   },
-  "tier_range": [1, 3],
-  "cycle_range": [1, 2],
+  "tier_range": [
+    1,
+    3
+  ],
+  "cycle_range": [
+    1,
+    2
+  ],
   "estimated_seconds": 300,
-  "facts_refs": ["F01", "F04", "F05"],
+  "facts_refs": [
+    "F01",
+    "F04",
+    "F05"
+  ],
   "item_roles": [
     {
       "role": "tool",
-      "label_choices": ["撬棍", "铁钩", "扳手"],
-      "glyph_choices": ["撬", "钩", "扳"],
+      "label_choices": [
+        "撬棍",
+        "铁钩",
+        "扳手"
+      ],
+      "glyph_choices": [
+        "撬",
+        "钩",
+        "扳"
+      ],
       "description": "一根顺手的长工具，也许能撬开松动的机关。"
     },
     {
       "role": "tool2",
-      "label_choices": ["螺丝刀", "小刀"],
-      "glyph_choices": ["刀", "刀"],
+      "label_choices": [
+        "螺丝刀",
+        "小刀"
+      ],
+      "glyph_choices": [
+        "刀",
+        "刀"
+      ],
       "description": "能拆下墙上松动图纸的小工具。"
     },
     {
       "role": "fire",
-      "label_choices": ["火柴", "火折子"],
-      "glyph_choices": ["火", "火"],
+      "label_choices": [
+        "火柴",
+        "火折子"
+      ],
+      "glyph_choices": [
+        "火",
+        "火"
+      ],
       "description": "能引出一簇小火的引火物。"
     },
     {
       "role": "wick",
-      "label_choices": ["灯芯", "棉芯"],
-      "glyph_choices": ["芯", "芯"],
+      "label_choices": [
+        "灯芯",
+        "棉芯"
+      ],
+      "glyph_choices": [
+        "芯",
+        "芯"
+      ],
       "description": "一截干燥的灯芯，放进灯座里就能吸油。"
     },
     {
-      "role": "note",
-      "label_choices": ["符号便条"],
-      "glyph_choices": ["条"],
-      "description": "画着三个符号的便条，顺序似乎很重要。"
-    },
-    {
       "role": "fuel",
-      "label_choices": ["煤油", "灯油"],
-      "glyph_choices": ["油", "油"],
+      "label_choices": [
+        "煤油",
+        "灯油"
+      ],
+      "glyph_choices": [
+        "油",
+        "油"
+      ],
       "description": "一小壶灯油，足够点亮一盏灯。"
     },
     {
       "role": "lamp",
-      "label_choices": ["提灯"],
-      "glyph_choices": ["灯"],
+      "label_choices": [
+        "提灯"
+      ],
+      "glyph_choices": [
+        "灯"
+      ],
       "description": "点亮的提灯，能放到信号台上。"
     }
   ],
   "variable_slots": {
-    "symbols.set": ["○", "△", "□", "◇"],
-    "symbols.order": {
-      "type": "sequence",
-      "length": 3,
-      "unique": true,
-      "subset_of": "symbols.set"
-    },
     "texts.pick_tool": {
       "type": "text",
       "max_len": 60,
@@ -87,12 +120,12 @@
     "texts.map_ok": {
       "type": "text",
       "max_len": 60,
-      "default": "潮汐图被拆下，暗格里露出一截灯芯和一张便条。"
+      "default": "潮汐图被拆下，暗格里露出一截灯芯。"
     },
     "texts.drawer_empty": {
       "type": "text",
       "max_len": 60,
-      "default": "抽屉里已经空了，只剩木屑和一点灯油味。"
+      "default": "镜匣里已经空了，只剩一点灯油味。"
     },
     "texts.lamp_empty": {
       "type": "text",
@@ -134,16 +167,6 @@
       "max_len": 60,
       "default": "墙后的暗格是空的，只留下一点潮气。"
     },
-    "texts.lock_ok": {
-      "type": "text",
-      "max_len": 60,
-      "default": "符号对上了，抽屉滑开，里面是一小壶灯油。"
-    },
-    "texts.lock_bad": {
-      "type": "text",
-      "max_len": 60,
-      "default": "锁没有动，符号顺序不对。"
-    },
     "texts.intro": {
       "type": "text",
       "max_len": 160,
@@ -157,7 +180,7 @@
     "texts.memory": {
       "type": "text",
       "max_len": 160,
-      "default": "老秦的日志：灯灭的第一夜，我在雾里听见了自己的名字。如果有一天我回不来，请替我守着这盏灯。"
+      "default": "老秦的日志：灯不亮，不一定是没油。先看光有没有走对路。"
     },
     "texts.hint_1": {
       "type": "text",
@@ -167,12 +190,27 @@
     "texts.hint_2": {
       "type": "text",
       "max_len": 80,
-      "default": "拆下墙上的潮汐图，暗格里会露出灯芯和便条。"
+      "default": "拆下潮汐图能拿到灯芯；灯油锁在墙上的镜匣里。"
     },
     "texts.hint_3": {
       "type": "text",
       "max_len": 80,
-      "default": "便条上的三个符号，就是抽屉符号锁的顺序。"
+      "default": "镜阵的光要从左上角进，亮起的格子会告诉你光走到了哪里。"
+    },
+    "texts.mirror_ok": {
+      "type": "text",
+      "max_len": 70,
+      "default": "镜阵把光折回匣中，锁扣弹开，里面是一小壶灯油。"
+    },
+    "texts.mirror_bad": {
+      "type": "text",
+      "max_len": 60,
+      "default": "镜片转动了，但光还没有照进匣子。"
+    },
+    "numbers.mirror_layout": {
+      "type": "integer",
+      "min": 0,
+      "max": 3
     }
   },
   "hotspot_slots": [
@@ -181,23 +219,51 @@
       "kind": "pickup",
       "item": "tool",
       "flag": "tool_taken",
-      "forbids": ["tool_taken"],
-      "rect": [0.11, 0.56, 0.07, 0.19],
-      "visual": {"shape": "rect", "color": "#A7B3BF", "rotation": 18},
+      "forbids": [
+        "tool_taken"
+      ],
+      "rect": [
+        0.11,
+        0.56,
+        0.07,
+        0.19
+      ],
+      "visual": {
+        "shape": "rect",
+        "color": "#A7B3BF",
+        "rotation": 18
+      },
       "message_ref": "texts.pick_tool"
     },
     {
       "slot": "toolbox",
       "kind": "use_target",
       "label": "工具箱",
-      "accepts": ["tool"],
-      "consume": ["tool"],
-      "gives": ["tool2", "fire"],
+      "accepts": [
+        "tool"
+      ],
+      "consume": [
+        "tool"
+      ],
+      "gives": [
+        "tool2",
+        "fire"
+      ],
       "flag": "toolbox_open",
       "requires": [],
-      "forbids": ["toolbox_open"],
-      "rect": [0.72, 0.60, 0.15, 0.17],
-      "visual": {"shape": "rect", "color": "#4F3828"},
+      "forbids": [
+        "toolbox_open"
+      ],
+      "rect": [
+        0.72,
+        0.6,
+        0.15,
+        0.17
+      ],
+      "visual": {
+        "shape": "rect",
+        "color": "#4F3828"
+      },
       "message_ref": "texts.toolbox_locked",
       "reject_message_ref": "texts.toolbox_locked",
       "success_message_ref": "texts.toolbox_ok"
@@ -206,14 +272,31 @@
       "slot": "tide_map",
       "kind": "use_target",
       "label": "潮汐图",
-      "accepts": ["tool2"],
-      "consume": ["tool2"],
-      "gives": ["wick", "note"],
+      "accepts": [
+        "tool2"
+      ],
+      "consume": [
+        "tool2"
+      ],
+      "gives": [
+        "wick"
+      ],
       "flag": "map_removed",
       "requires": [],
-      "forbids": ["map_removed"],
-      "rect": [0.47, 0.15, 0.18, 0.24],
-      "visual": {"shape": "rect", "color": "#E7E0C8", "rotation": -2},
+      "forbids": [
+        "map_removed"
+      ],
+      "rect": [
+        0.47,
+        0.15,
+        0.18,
+        0.24
+      ],
+      "visual": {
+        "shape": "rect",
+        "color": "#E7E0C8",
+        "rotation": -2
+      },
       "message_ref": "texts.map_locked",
       "reject_message_ref": "texts.map_locked",
       "success_message_ref": "texts.map_ok"
@@ -222,28 +305,58 @@
       "slot": "recess",
       "kind": "inspect",
       "label": "暗格",
-      "requires": ["map_removed"],
-      "rect": [0.49, 0.18, 0.14, 0.16],
-      "visual": {"shape": "rect", "color": "#1C232E"},
+      "requires": [
+        "map_removed"
+      ],
+      "rect": [
+        0.49,
+        0.18,
+        0.14,
+        0.16
+      ],
+      "visual": {
+        "shape": "rect",
+        "color": "#1C232E"
+      },
       "message_ref": "texts.recess"
     },
     {
       "slot": "drawer",
       "kind": "mechanism",
       "mechanism": "lock",
-      "label": "抽屉",
+      "label": "光路镜匣",
       "requires": [],
-      "forbids": ["drawer_open"],
-      "rect": [0.65, 0.44, 0.16, 0.18],
-      "visual": {"shape": "rect", "color": "#4A3426"}
+      "forbids": [
+        "drawer_open"
+      ],
+      "rect": [
+        0.65,
+        0.44,
+        0.16,
+        0.18
+      ],
+      "visual": {
+        "shape": "circle",
+        "color": "#7FA7B7"
+      }
     },
     {
       "slot": "drawer_empty",
       "kind": "inspect",
-      "label": "抽屉",
-      "requires": ["drawer_open"],
-      "rect": [0.65, 0.44, 0.16, 0.18],
-      "visual": {"shape": "rect", "color": "#2B2118"},
+      "label": "镜匣",
+      "requires": [
+        "drawer_open"
+      ],
+      "rect": [
+        0.65,
+        0.44,
+        0.16,
+        0.18
+      ],
+      "visual": {
+        "shape": "circle",
+        "color": "#2A333D"
+      },
       "message_ref": "texts.drawer_empty"
     },
     {
@@ -253,34 +366,66 @@
       "rules": [
         {
           "requires": [],
-          "forbids": ["lamp_wicked"],
-          "accepts": ["wick"],
-          "consume": ["wick"],
+          "forbids": [
+            "lamp_wicked"
+          ],
+          "accepts": [
+            "wick"
+          ],
+          "consume": [
+            "wick"
+          ],
           "flag": "lamp_wicked",
           "message_ref": "texts.lamp_wick_ok"
         },
         {
-          "requires": ["lamp_wicked"],
-          "forbids": ["kerosene_in_lamp"],
-          "accepts": ["fuel"],
-          "consume": ["fuel"],
+          "requires": [
+            "lamp_wicked"
+          ],
+          "forbids": [
+            "kerosene_in_lamp"
+          ],
+          "accepts": [
+            "fuel"
+          ],
+          "consume": [
+            "fuel"
+          ],
           "flag": "kerosene_in_lamp",
           "message_ref": "texts.lamp_fuel_ok"
         },
         {
-          "requires": ["kerosene_in_lamp"],
-          "forbids": ["lamp_lit"],
-          "accepts": ["fire"],
-          "consume": ["fire"],
-          "gives": ["lamp"],
+          "requires": [
+            "kerosene_in_lamp"
+          ],
+          "forbids": [
+            "lamp_lit"
+          ],
+          "accepts": [
+            "fire"
+          ],
+          "consume": [
+            "fire"
+          ],
+          "gives": [
+            "lamp"
+          ],
           "flag": "lamp_lit",
           "message_ref": "texts.lamp_lit_ok"
         }
       ],
       "requires": [],
       "forbids": [],
-      "rect": [0.46, 0.42, 0.14, 0.27],
-      "visual": {"shape": "rect", "color": "#5A5244"},
+      "rect": [
+        0.46,
+        0.42,
+        0.14,
+        0.27
+      ],
+      "visual": {
+        "shape": "rect",
+        "color": "#5A5244"
+      },
       "message_ref": "texts.lamp_empty",
       "reject_message_ref": "texts.lamp_empty"
     },
@@ -288,22 +433,46 @@
       "slot": "lamp_glow",
       "kind": "inspect",
       "label": "",
-      "requires": ["lamp_lit"],
-      "rect": [0.41, 0.40, 0.24, 0.31],
-      "visual": {"shape": "glow", "color": "#FFC35A99"},
+      "requires": [
+        "lamp_lit"
+      ],
+      "rect": [
+        0.41,
+        0.4,
+        0.24,
+        0.31
+      ],
+      "visual": {
+        "shape": "glow",
+        "color": "#FFC35A99"
+      },
       "message_ref": "texts.lamp_glow"
     },
     {
       "slot": "signal_stand",
       "kind": "use_target",
       "label": "信号台",
-      "accepts": ["lamp"],
-      "consume": ["lamp"],
+      "accepts": [
+        "lamp"
+      ],
+      "consume": [
+        "lamp"
+      ],
       "goal": "lantern_placed",
       "requires": [],
-      "forbids": ["lantern_placed"],
-      "rect": [0.073, 0.444, 0.104, 0.259],
-      "visual": {"shape": "rect", "color": "#3C4654"},
+      "forbids": [
+        "lantern_placed"
+      ],
+      "rect": [
+        0.073,
+        0.444,
+        0.104,
+        0.259
+      ],
+      "visual": {
+        "shape": "rect",
+        "color": "#3C4654"
+      },
       "message_ref": "texts.signal_wait",
       "reject_message_ref": "texts.signal_wait",
       "success_message_ref": "texts.signal_ok"
@@ -312,35 +481,651 @@
       "slot": "signal_beam",
       "kind": "inspect",
       "label": "光束",
-      "requires": ["lantern_placed"],
-      "rect": [0.073, 0.444, 0.104, 0.259],
-      "visual": {"shape": "glow", "color": "#FFCC6688"},
+      "requires": [
+        "lantern_placed"
+      ],
+      "rect": [
+        0.073,
+        0.444,
+        0.104,
+        0.259
+      ],
+      "visual": {
+        "shape": "glow",
+        "color": "#FFCC6688"
+      },
       "message_ref": "texts.signal_ok"
     }
   ],
   "mechanism_slots": [
     {
       "slot": "lock",
-      "type": "symbol_lock",
-      "label": "符号锁",
-      "params": {"slots": 3, "symbols_ref": "symbols.set"},
-      "answer_ref": "symbols.order",
+      "type": "mirror_light",
+      "label": "光路镜阵",
       "reward": {
-        "flags": ["drawer_open"],
-        "items": ["fuel"],
-        "message_ref": "texts.lock_ok"
+        "flags": [
+          "drawer_open"
+        ],
+        "items": [
+          "fuel"
+        ],
+        "message_ref": "texts.mirror_ok"
       },
-      "reject_message_ref": "texts.lock_bad"
+      "reject_message_ref": "texts.mirror_bad",
+      "layout_bank": {
+        "selector_ref": "numbers.mirror_layout",
+        "tiers": {
+          "1": [
+            {
+              "layout_id": "t1_a",
+              "params": {
+                "cols": 4,
+                "rows": 4,
+                "start": {
+                  "row": 0,
+                  "col": 0,
+                  "dir": "E"
+                },
+                "target": {
+                  "row": 1,
+                  "col": 2
+                },
+                "mirrors": [
+                  {
+                    "id": "m1",
+                    "row": 0,
+                    "col": 3,
+                    "label": "镜 1"
+                  },
+                  {
+                    "id": "m2",
+                    "row": 3,
+                    "col": 2,
+                    "label": "镜 2"
+                  },
+                  {
+                    "id": "m3",
+                    "row": 3,
+                    "col": 3,
+                    "label": "镜 3"
+                  }
+                ]
+              },
+              "answer": [
+                "\\",
+                "\\",
+                "/"
+              ]
+            },
+            {
+              "layout_id": "t1_b",
+              "params": {
+                "cols": 4,
+                "rows": 4,
+                "start": {
+                  "row": 0,
+                  "col": 0,
+                  "dir": "E"
+                },
+                "target": {
+                  "row": 1,
+                  "col": 1
+                },
+                "mirrors": [
+                  {
+                    "id": "m1",
+                    "row": 3,
+                    "col": 1,
+                    "label": "镜 1"
+                  },
+                  {
+                    "id": "m2",
+                    "row": 0,
+                    "col": 3,
+                    "label": "镜 2"
+                  },
+                  {
+                    "id": "m3",
+                    "row": 3,
+                    "col": 3,
+                    "label": "镜 3"
+                  }
+                ]
+              },
+              "answer": [
+                "\\",
+                "\\",
+                "/"
+              ]
+            },
+            {
+              "layout_id": "t1_c",
+              "params": {
+                "cols": 4,
+                "rows": 4,
+                "start": {
+                  "row": 0,
+                  "col": 0,
+                  "dir": "E"
+                },
+                "target": {
+                  "row": 1,
+                  "col": 0
+                },
+                "mirrors": [
+                  {
+                    "id": "m1",
+                    "row": 2,
+                    "col": 3,
+                    "label": "镜 1"
+                  },
+                  {
+                    "id": "m2",
+                    "row": 2,
+                    "col": 0,
+                    "label": "镜 2"
+                  },
+                  {
+                    "id": "m3",
+                    "row": 0,
+                    "col": 3,
+                    "label": "镜 3"
+                  }
+                ]
+              },
+              "answer": [
+                "/",
+                "\\",
+                "\\"
+              ]
+            },
+            {
+              "layout_id": "t1_d",
+              "params": {
+                "cols": 4,
+                "rows": 4,
+                "start": {
+                  "row": 0,
+                  "col": 0,
+                  "dir": "E"
+                },
+                "target": {
+                  "row": 1,
+                  "col": 3
+                },
+                "mirrors": [
+                  {
+                    "id": "m1",
+                    "row": 0,
+                    "col": 1,
+                    "label": "镜 1"
+                  },
+                  {
+                    "id": "m2",
+                    "row": 3,
+                    "col": 3,
+                    "label": "镜 2"
+                  },
+                  {
+                    "id": "m3",
+                    "row": 3,
+                    "col": 1,
+                    "label": "镜 3"
+                  }
+                ]
+              },
+              "answer": [
+                "\\",
+                "/",
+                "\\"
+              ]
+            }
+          ],
+          "2": [
+            {
+              "layout_id": "t2_a",
+              "params": {
+                "cols": 5,
+                "rows": 5,
+                "start": {
+                  "row": 0,
+                  "col": 0,
+                  "dir": "E"
+                },
+                "target": {
+                  "row": 2,
+                  "col": 2
+                },
+                "mirrors": [
+                  {
+                    "id": "m1",
+                    "row": 2,
+                    "col": 4,
+                    "label": "镜 1"
+                  },
+                  {
+                    "id": "m2",
+                    "row": 0,
+                    "col": 1,
+                    "label": "镜 2"
+                  },
+                  {
+                    "id": "m3",
+                    "row": 4,
+                    "col": 1,
+                    "label": "镜 3"
+                  },
+                  {
+                    "id": "m4",
+                    "row": 4,
+                    "col": 4,
+                    "label": "镜 4"
+                  }
+                ]
+              },
+              "answer": [
+                "\\",
+                "\\",
+                "\\",
+                "/"
+              ]
+            },
+            {
+              "layout_id": "t2_b",
+              "params": {
+                "cols": 5,
+                "rows": 5,
+                "start": {
+                  "row": 0,
+                  "col": 0,
+                  "dir": "E"
+                },
+                "target": {
+                  "row": 4,
+                  "col": 2
+                },
+                "mirrors": [
+                  {
+                    "id": "m1",
+                    "row": 4,
+                    "col": 0,
+                    "label": "镜 1"
+                  },
+                  {
+                    "id": "m2",
+                    "row": 0,
+                    "col": 3,
+                    "label": "镜 2"
+                  },
+                  {
+                    "id": "m3",
+                    "row": 1,
+                    "col": 0,
+                    "label": "镜 3"
+                  },
+                  {
+                    "id": "m4",
+                    "row": 1,
+                    "col": 3,
+                    "label": "镜 4"
+                  }
+                ]
+              },
+              "answer": [
+                "\\",
+                "\\",
+                "/",
+                "/"
+              ]
+            },
+            {
+              "layout_id": "t2_c",
+              "params": {
+                "cols": 5,
+                "rows": 5,
+                "start": {
+                  "row": 0,
+                  "col": 0,
+                  "dir": "E"
+                },
+                "target": {
+                  "row": 3,
+                  "col": 4
+                },
+                "mirrors": [
+                  {
+                    "id": "m1",
+                    "row": 1,
+                    "col": 4,
+                    "label": "镜 1"
+                  },
+                  {
+                    "id": "m2",
+                    "row": 1,
+                    "col": 1,
+                    "label": "镜 2"
+                  },
+                  {
+                    "id": "m3",
+                    "row": 0,
+                    "col": 4,
+                    "label": "镜 3"
+                  },
+                  {
+                    "id": "m4",
+                    "row": 3,
+                    "col": 1,
+                    "label": "镜 4"
+                  }
+                ]
+              },
+              "answer": [
+                "/",
+                "/",
+                "\\",
+                "\\"
+              ]
+            },
+            {
+              "layout_id": "t2_d",
+              "params": {
+                "cols": 5,
+                "rows": 5,
+                "start": {
+                  "row": 0,
+                  "col": 0,
+                  "dir": "E"
+                },
+                "target": {
+                  "row": 4,
+                  "col": 3
+                },
+                "mirrors": [
+                  {
+                    "id": "m1",
+                    "row": 4,
+                    "col": 1,
+                    "label": "镜 1"
+                  },
+                  {
+                    "id": "m2",
+                    "row": 1,
+                    "col": 1,
+                    "label": "镜 2"
+                  },
+                  {
+                    "id": "m3",
+                    "row": 0,
+                    "col": 4,
+                    "label": "镜 3"
+                  },
+                  {
+                    "id": "m4",
+                    "row": 1,
+                    "col": 4,
+                    "label": "镜 4"
+                  }
+                ]
+              },
+              "answer": [
+                "\\",
+                "/",
+                "\\",
+                "/"
+              ]
+            }
+          ],
+          "3": [
+            {
+              "layout_id": "t3_a",
+              "params": {
+                "cols": 5,
+                "rows": 5,
+                "start": {
+                  "row": 0,
+                  "col": 0,
+                  "dir": "E"
+                },
+                "target": {
+                  "row": 2,
+                  "col": 2
+                },
+                "mirrors": [
+                  {
+                    "id": "m1",
+                    "row": 1,
+                    "col": 2,
+                    "label": "镜 1"
+                  },
+                  {
+                    "id": "m2",
+                    "row": 1,
+                    "col": 4,
+                    "label": "镜 2"
+                  },
+                  {
+                    "id": "m3",
+                    "row": 4,
+                    "col": 3,
+                    "label": "镜 3"
+                  },
+                  {
+                    "id": "m4",
+                    "row": 0,
+                    "col": 3,
+                    "label": "镜 4"
+                  },
+                  {
+                    "id": "m5",
+                    "row": 4,
+                    "col": 4,
+                    "label": "镜 5"
+                  }
+                ]
+              },
+              "answer": [
+                "/",
+                "\\",
+                "\\",
+                "\\",
+                "/"
+              ]
+            },
+            {
+              "layout_id": "t3_b",
+              "params": {
+                "cols": 5,
+                "rows": 5,
+                "start": {
+                  "row": 0,
+                  "col": 0,
+                  "dir": "E"
+                },
+                "target": {
+                  "row": 3,
+                  "col": 3
+                },
+                "mirrors": [
+                  {
+                    "id": "m1",
+                    "row": 2,
+                    "col": 0,
+                    "label": "镜 1"
+                  },
+                  {
+                    "id": "m2",
+                    "row": 1,
+                    "col": 4,
+                    "label": "镜 2"
+                  },
+                  {
+                    "id": "m3",
+                    "row": 2,
+                    "col": 3,
+                    "label": "镜 3"
+                  },
+                  {
+                    "id": "m4",
+                    "row": 1,
+                    "col": 0,
+                    "label": "镜 4"
+                  },
+                  {
+                    "id": "m5",
+                    "row": 0,
+                    "col": 4,
+                    "label": "镜 5"
+                  }
+                ]
+              },
+              "answer": [
+                "\\",
+                "/",
+                "\\",
+                "/",
+                "\\"
+              ]
+            },
+            {
+              "layout_id": "t3_c",
+              "params": {
+                "cols": 5,
+                "rows": 5,
+                "start": {
+                  "row": 0,
+                  "col": 0,
+                  "dir": "E"
+                },
+                "target": {
+                  "row": 1,
+                  "col": 1
+                },
+                "mirrors": [
+                  {
+                    "id": "m1",
+                    "row": 4,
+                    "col": 2,
+                    "label": "镜 1"
+                  },
+                  {
+                    "id": "m2",
+                    "row": 3,
+                    "col": 1,
+                    "label": "镜 2"
+                  },
+                  {
+                    "id": "m3",
+                    "row": 0,
+                    "col": 2,
+                    "label": "镜 3"
+                  },
+                  {
+                    "id": "m4",
+                    "row": 4,
+                    "col": 3,
+                    "label": "镜 4"
+                  },
+                  {
+                    "id": "m5",
+                    "row": 3,
+                    "col": 3,
+                    "label": "镜 5"
+                  }
+                ]
+              },
+              "answer": [
+                "\\",
+                "\\",
+                "\\",
+                "/",
+                "\\"
+              ]
+            },
+            {
+              "layout_id": "t3_d",
+              "params": {
+                "cols": 5,
+                "rows": 5,
+                "start": {
+                  "row": 0,
+                  "col": 0,
+                  "dir": "E"
+                },
+                "target": {
+                  "row": 1,
+                  "col": 2
+                },
+                "mirrors": [
+                  {
+                    "id": "m1",
+                    "row": 3,
+                    "col": 1,
+                    "label": "镜 1"
+                  },
+                  {
+                    "id": "m2",
+                    "row": 0,
+                    "col": 2,
+                    "label": "镜 2"
+                  },
+                  {
+                    "id": "m3",
+                    "row": 3,
+                    "col": 4,
+                    "label": "镜 3"
+                  },
+                  {
+                    "id": "m4",
+                    "row": 0,
+                    "col": 4,
+                    "label": "镜 4"
+                  },
+                  {
+                    "id": "m5",
+                    "row": 0,
+                    "col": 1,
+                    "label": "镜 5"
+                  }
+                ]
+              },
+              "answer": [
+                "\\",
+                "/",
+                "/",
+                "\\",
+                "\\"
+              ]
+            }
+          ]
+        }
+      }
     }
   ],
   "item_graph": {
-    "tool": {"source": "tool_pickup", "target": "toolbox"},
-    "tool2": {"source": "toolbox", "target": "tide_map"},
-    "fire": {"source": "toolbox", "target": "lamp"},
-    "wick": {"source": "tide_map", "target": "lamp"},
-    "note": {"source": "tide_map", "target": "lock"},
-    "fuel": {"source": "lock", "target": "lamp"},
-    "lamp": {"source": "lamp", "target": "signal_stand"}
+    "tool": {
+      "source": "tool_pickup",
+      "target": "toolbox"
+    },
+    "tool2": {
+      "source": "toolbox",
+      "target": "tide_map"
+    },
+    "fire": {
+      "source": "toolbox",
+      "target": "lamp"
+    },
+    "wick": {
+      "source": "tide_map",
+      "target": "lamp"
+    },
+    "fuel": {
+      "source": "lock",
+      "target": "lamp"
+    },
+    "lamp": {
+      "source": "lamp",
+      "target": "signal_stand"
+    }
   },
   "solution_skeleton": [
     "tool_pickup",
@@ -356,12 +1141,31 @@
     "intro": "texts.intro",
     "outro": "texts.outro",
     "memory": "texts.memory",
-    "hints": ["texts.hint_1", "texts.hint_2", "texts.hint_3"]
+    "hints": [
+      "texts.hint_1",
+      "texts.hint_2",
+      "texts.hint_3"
+    ]
   },
-  "distractor_pool": ["空玻璃瓶", "旧渔网", "断弦的吉他", "生锈的鱼钩", "褪色的照片"],
+  "distractor_pool": [
+    "空玻璃瓶",
+    "旧渔网",
+    "断弦的吉他",
+    "生锈的鱼钩",
+    "褪色的照片"
+  ],
   "tier_params": {
-    "1": {"distractors": 0, "estimated_seconds": 240},
-    "2": {"distractors": 2, "estimated_seconds": 280},
-    "3": {"distractors": 3, "estimated_seconds": 320}
+    "1": {
+      "distractors": 0,
+      "estimated_seconds": 300
+    },
+    "2": {
+      "distractors": 2,
+      "estimated_seconds": 340
+    },
+    "3": {
+      "distractors": 3,
+      "estimated_seconds": 380
+    }
   }
 }

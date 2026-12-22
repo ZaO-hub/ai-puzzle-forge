@@ -1,0 +1,279 @@
+{
+  "schema_version": 1,
+  "script_id": "ns_tide_room_v1_t4_c1_14ce3720",
+  "template_id": "tide_room_v1",
+  "title": "潮汐室",
+  "cycle": 1,
+  "day": 1,
+  "tier": 4,
+  "theme": "mist-harbor",
+  "estimated_seconds": 310,
+  "rooms": [
+    {
+      "id": "tide_room",
+      "name": "潮汐室",
+      "background": "tide_room",
+      "hotspots": [
+        {
+          "id": "chart",
+          "label": "潮汐表",
+          "kind": "inspect",
+          "rect": [
+            0.18,
+            0.18,
+            0.26,
+            0.3
+          ],
+          "visual": {
+            "shape": "rect",
+            "color": "#D9CFB4"
+          },
+          "requires": [],
+          "forbids": [],
+          "message": "潮汐表上画着水位刻度，今天的目标被水渍晕开一半，只剩中间几个刻度还清楚。",
+          "effects": [
+            {
+              "op": "message",
+              "text": "潮汐表上画着水位刻度，今天的目标被水渍晕开一半，只剩中间几个刻度还清楚。"
+            }
+          ],
+          "rules": []
+        },
+        {
+          "id": "dial",
+          "label": "潮汐刻度盘",
+          "kind": "mechanism",
+          "rect": [
+            0.58,
+            0.28,
+            0.22,
+            0.26
+          ],
+          "visual": {
+            "shape": "circle",
+            "color": "#7C8B92"
+          },
+          "mechanism_id": "tide_dial",
+          "requires": [],
+          "forbids": [
+            "hatch_open"
+          ],
+          "effects": [],
+          "rules": []
+        },
+        {
+          "id": "hatch",
+          "label": "暗闸",
+          "kind": "inspect",
+          "rect": [
+            0.54,
+            0.6,
+            0.28,
+            0.2
+          ],
+          "visual": {
+            "shape": "rect",
+            "color": "#202B33"
+          },
+          "requires": [
+            "hatch_open"
+          ],
+          "forbids": [],
+          "message": "暗闸后是一段潮湿的石阶，海水在脚下轻轻拍着。",
+          "effects": [
+            {
+              "op": "message",
+              "text": "暗闸后是一段潮湿的石阶，海水在脚下轻轻拍着。"
+            }
+          ],
+          "rules": []
+        },
+        {
+          "id": "lamp",
+          "label": "潮汐灯",
+          "kind": "use_target",
+          "rect": [
+            0.2,
+            0.56,
+            0.16,
+            0.28
+          ],
+          "visual": {
+            "shape": "rect",
+            "color": "#5A5244"
+          },
+          "requires": [
+            "hatch_open"
+          ],
+          "forbids": [
+            "lamp_lit"
+          ],
+          "message": "潮汐灯里空着，灯座却擦得很干净。",
+          "reject_message": "潮汐灯里空着，灯座却擦得很干净。",
+          "effects": [],
+          "rules": [
+            {
+              "requires": [
+                "hatch_open"
+              ],
+              "forbids": [
+                "lamp_lit"
+              ],
+              "accepts": [
+                "fuel"
+              ],
+              "effects": [
+                {
+                  "op": "consume_item",
+                  "item": "fuel"
+                },
+                {
+                  "op": "set_flag",
+                  "flag": "lamp_lit"
+                },
+                {
+                  "op": "message",
+                  "text": "灯油注进灯座，潮汐室的灯亮了，墙上的水痕慢慢退去。"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "distractor_1",
+          "label": "潮湿的绳圈",
+          "kind": "inspect",
+          "rect": [
+            0.015,
+            0.02,
+            0.1,
+            0.085
+          ],
+          "visual": {
+            "shape": "rect",
+            "color": "#555B63"
+          },
+          "requires": [],
+          "forbids": [],
+          "effects": [
+            {
+              "op": "message",
+              "text": "这里没有特别的线索。"
+            }
+          ],
+          "rules": [],
+          "message": "这里没有特别的线索。"
+        },
+        {
+          "id": "distractor_2",
+          "label": "空的螺壳",
+          "kind": "inspect",
+          "rect": [
+            0.15,
+            0.02,
+            0.1,
+            0.085
+          ],
+          "visual": {
+            "shape": "rect",
+            "color": "#555B63"
+          },
+          "requires": [],
+          "forbids": [],
+          "effects": [
+            {
+              "op": "message",
+              "text": "这里没有特别的线索。"
+            }
+          ],
+          "rules": [],
+          "message": "这里没有特别的线索。"
+        },
+        {
+          "id": "distractor_3",
+          "label": "断了线的浮标",
+          "kind": "inspect",
+          "rect": [
+            0.285,
+            0.02,
+            0.1,
+            0.085
+          ],
+          "visual": {
+            "shape": "rect",
+            "color": "#555B63"
+          },
+          "requires": [],
+          "forbids": [],
+          "effects": [
+            {
+              "op": "message",
+              "text": "这里没有特别的线索。"
+            }
+          ],
+          "rules": [],
+          "message": "这里没有特别的线索。"
+        }
+      ]
+    }
+  ],
+  "items": [
+    {
+      "id": "fuel",
+      "label": "灯油",
+      "glyph": "油",
+      "description": "一小壶刚取出的灯油，足够点亮一盏灯。"
+    }
+  ],
+  "mechanisms": [
+    {
+      "id": "tide_dial",
+      "type": "slider",
+      "params": {
+        "min": 0,
+        "max": 8,
+        "step": 1,
+        "label": "水位刻度",
+        "unit": ""
+      },
+      "answer": [
+        "0"
+      ],
+      "clue": [
+        "刻度盘下刻着：从最大值向下 8 格。"
+      ],
+      "reward": {
+        "flags": [
+          "hatch_open"
+        ],
+        "items": [
+          "fuel"
+        ],
+        "message": "刻度对齐，暗闸滑开，里面滚出一小壶灯油。"
+      },
+      "reject_message": "刻度盘咔哒一声弹回原位，水声在墙后停住了。"
+    }
+  ],
+  "clues": [],
+  "goals": [
+    "lamp_lit"
+  ],
+  "narrative": {
+    "intro": "潮汐室在地下。你顺着石阶下来，水声从墙后传来，像有人隔着石头轻轻数着拍子。",
+    "outro": "灯亮了，水声安静下来，石阶上方传来楼梯间的风声。",
+    "memory": "老秦的日志：潮汐表每周都要校准一次。水位不对，灯里的油也会跟着变味。",
+    "hints": [
+      "先看看墙上的潮汐表，答案藏在清楚的刻度里。",
+      "刻度盘下刻着从端点起算的格数；按它把刻度调准。",
+      "暗闸打开后，用取到的灯油点亮潮汐灯。"
+    ]
+  },
+  "meta": {
+    "step_count": 2,
+    "room_count": 1,
+    "hotspot_count": 7,
+    "distractor_count": 3,
+    "source": "template",
+    "model": null
+  }
+}

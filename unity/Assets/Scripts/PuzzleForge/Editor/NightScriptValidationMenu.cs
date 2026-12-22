@@ -1,5 +1,6 @@
 #if UNITY_EDITOR
 using System;
+using System.Collections.Generic;
 using System.IO;
 using UnityEditor;
 using UnityEngine;
@@ -15,6 +16,8 @@ namespace PuzzleForge.Editor
     public static class NightScriptValidationMenu
     {
         private const string ScriptFolder = "Assets/Resources/night_scripts";
+        private const string VariantFolder = "Assets/Resources/night_variants";
+        private const string MockFolder = "Assets/Resources/night_mock";
 
         [MenuItem("PuzzleForge/Validate Night Scripts")]
         public static void ValidateAll()
@@ -42,21 +45,36 @@ namespace PuzzleForge.Editor
 
         public static int ValidateAllInternal()
         {
-            var folder = Path.GetFullPath(Path.Combine(Application.dataPath, "Resources/night_scripts"));
-            if (!Directory.Exists(folder))
+            var folders = new[]
             {
-                Debug.LogWarning("[PuzzleForge] Night script folder not found: " + folder);
+                Path.GetFullPath(Path.Combine(Application.dataPath, "Resources/night_scripts")),
+                Path.GetFullPath(Path.Combine(Application.dataPath, "Resources/night_variants")),
+                Path.GetFullPath(Path.Combine(Application.dataPath, "Resources/night_mock"))
+            };
+            var found = false;
+            var files = new List<string>();
+            for (var f = 0; f < folders.Length; f++)
+            {
+                if (!Directory.Exists(folders[f]))
+                {
+                    continue;
+                }
+                found = true;
+                files.AddRange(Directory.GetFiles(folders[f], "*.json", SearchOption.TopDirectoryOnly));
+            }
+            if (!found)
+            {
+                Debug.LogWarning("[PuzzleForge] Night script folders not found: " + string.Join(", ", folders));
                 return 0;
             }
 
-            var files = Directory.GetFiles(folder, "*.json", SearchOption.TopDirectoryOnly);
-            Array.Sort(files, StringComparer.Ordinal);
+            files.Sort(StringComparer.Ordinal);
             var totalErrors = 0;
 
-            for (var i = 0; i < files.Length; i++)
+            for (var i = 0; i < files.Count; i++)
             {
                 var file = files[i];
-                var display = "Assets/Resources/night_scripts/" + Path.GetFileName(file);
+                var display = "Assets/" + file.Substring(Application.dataPath.Length + 1).Replace('\\', '/');
                 try
                 {
                     var script = SceneScriptLoader.LoadFromFile(file);
@@ -87,7 +105,7 @@ namespace PuzzleForge.Editor
                 }
             }
 
-            Debug.Log("[PuzzleForge] Validated " + files.Length + " night script(s), " + totalErrors + " error(s).");
+            Debug.Log("[PuzzleForge] Validated " + files.Count + " night script(s), " + totalErrors + " error(s).");
             return totalErrors;
         }
 
