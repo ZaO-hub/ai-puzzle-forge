@@ -26,6 +26,7 @@
 | R5 | [谜题重建·第四轮：守夜手记与并行线索链](reports/puzzle-notebook-report.md) | `SceneScript.clues`/`add_clue`、手记 UI、`signal_room_v1` 双线索链与示例 | 所有人、策划、Unity、AI 工程 |
 | R6 | [谜题重建·第五轮：肉鸽每日不重复与谜题池扩展](reports/puzzle-roguelike-report.md) | 整局脚本去重、58 条 Mock deck、工具间双线索链、6 模板/4 机制轮换 | 所有人、策划、Unity、AI 工程 |
 | R7 | [谜题重建·第六轮：真实 API、按天生成与线索闭环](reports/puzzle-api-on-demand-report.md) | Run.unity 默认真实 API、后端按天生成脚本、线索机制关联与校验拒绝重复/无来源线索 | 所有人、策划、Unity、AI 工程 |
+| R8 | [谜题重建·第七轮：作弊模式（快速跳过本夜）](reports/puzzle-cheat-mode-report.md) | `RunScene` 的 Cheat Mode 开关、跳过本夜按钮、满指标结算与不扣灯油 | 开发、验收 |
 | R8 | [谜题重建·第七轮：机关谜题库与按玩家等级抽题](reports/puzzle-bank-report.md) | 10/100 谜题库、6 档难度、同房间多机关分布、抽题 API 与按需生成接入 | 所有人、策划、Unity、AI 工程 |
 
 ## 阅读路径

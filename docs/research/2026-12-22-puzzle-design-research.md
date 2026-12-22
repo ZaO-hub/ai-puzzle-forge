@@ -10,7 +10,7 @@
 | 本地审计范围 | `content/templates/*.json`、`content/mechanism-library.md`、`content/difficulty.md`、`docs/10-游戏策划案-雾港灯塔.md`、`docs/11-无尽守夜策划案.md`、`docs/work-packages/M4-M5-content-report.md`、`unity/Assets/Resources/night_scripts/night1.json` |
 | 产出目的 | 不是增加更多「更难的开锁」，而是给出一套能指导模板、机制、生成器和试玩的谜题设计语法 |
 
-> **实施进展：** 本文的研究结论已开始落地为 `mirror_light` 光路镜阵、派生线索与 Night1/灯塔模板重构；实现细节见 [第一轮实现报告](../reports/puzzle-rebuild-report.md)。镜阵的多布局/tier 自动选关与 Night1 换阵见 [第二轮报告](../reports/puzzle-layout-bank-report.md)。生成池自动铺满、tier 4–6 和镜阵表现力见 [第三轮报告](../reports/puzzle-priority-report.md)。守夜手记与并行线索链见 [第四轮报告](../reports/puzzle-notebook-report.md)。每日不重复与肉鸽脚本池见 [第五轮报告](../reports/puzzle-roguelike-report.md)。真实 API 按天生成与线索闭环见 [第六轮报告](../reports/puzzle-api-on-demand-report.md)。
+> **实施进展：** 本文的研究结论已开始落地为 `mirror_light` 光路镜阵、派生线索与 Night1/灯塔模板重构；实现细节见 [第一轮实现报告](../reports/puzzle-rebuild-report.md)。镜阵的多布局/tier 自动选关与 Night1 换阵见 [第二轮报告](../reports/puzzle-layout-bank-report.md)。生成池自动铺满、tier 4–6 和镜阵表现力见 [第三轮报告](../reports/puzzle-priority-report.md)。守夜手记与并行线索链见 [第四轮报告](../reports/puzzle-notebook-report.md)。每日不重复与肉鸽脚本池见 [第五轮报告](../reports/puzzle-roguelike-report.md)。真实 API 按天生成与线索闭环见 [第六轮报告](../reports/puzzle-api-on-demand-report.md)；开发用快速跳夜开关见 [第七轮报告](../reports/puzzle-cheat-mode-report.md)。
 >
 > **一句话结论：现在的谜题不是「难度不够」，而是「没有推理段」。**
 > 玩家做的事是找线索、记住线索、把线索原样输入锁；真正困难的是搜索和记忆，不是理解。

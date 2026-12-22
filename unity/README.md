@@ -69,6 +69,8 @@ M1 的字段契约以 [`docs/work-packages/00-shared-contracts.md`](../docs/work
   （当前日 payload、SceneState 快照、当日 metrics 计数、RunState、待补交结算）。同一天恢复时
   场景状态与 metrics 计数一并恢复，不会因为重进已完成快照而提交空 metrics 导致低分；
   断网时用缓存继续当前日，`/complete` 失败会保存待提交请求，下次启动/继续时先幂等重试。
+- **作弊模式**：选中 `RunScene`，在 Inspector 的 `Cheat` 分组勾选 `Cheat Mode`。Day 顶栏会出现
+  `跳过本夜` 按钮：提交满分 metrics、不扣灯油，并自动进入下一夜（结束结局时停在正常结算）。
 - **切回 Mock / 真实接口**：真实接口是 `Run.unity` 的默认；如需离线测试再勾选 `Use Mock`。
   `Api Config` 指向 `Assets/PuzzleForge/ApiConfig.asset`，填入 API Key 即可，代码无需改动
   （`RunSceneBootstrap` 会创建 `PuzzleForgeClient` + `HttpRunApi` + `TelemetryBuffer`）。
